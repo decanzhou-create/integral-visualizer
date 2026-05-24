@@ -3,6 +3,8 @@ import { persist } from 'zustand/middleware';
 import type { AppState, IntegralType, Bounds2D, ZBounds, VisualizationMode, CoordinateSystem, ColorScheme, SerializableState, CanvasColors, VectorFieldDef, PathDef, SurfaceDef, CylindricalBounds, SphericalBounds, PolarBounds, CartesianTripleBounds } from './types';
 import { PHYSICS_PRESETS } from './physics-presets';
 
+let historyDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+
 function captureSnapshot(s: AppState): SerializableState {
   return {
     visualizationMode: s.visualizationMode,
@@ -86,32 +88,32 @@ export const useStore = create<AppState>()(
       // ── Integral ──
       integralType: 'double' as IntegralType,
       funcExpr: 'x*x + y*y',
-      bounds: { xMin: -1000, xMax: 1000, yMin: -1000, yMax: 1000 },
-      zBounds: { zMin: -1000, zMax: 1000 },
+      bounds: { xMin: -5, xMax: 5, yMin: -5, yMax: 5 },
+      zBounds: { zMin: -5, zMax: 5 },
       resolution: 50,
       domainConstraint: undefined,
       polarBounds: {
-        rMin: 0, rMax: 1000,
+        rMin: 0, rMax: 5,
         thetaMin: 0, thetaMax: 2 * Math.PI,
         thetaUnit: 'rad' as const,
       },
       cylindricalBounds: {
-        rMin: '0', rMax: '1000',
+        rMin: '0', rMax: '5',
         thetaMin: 0, thetaMax: 2 * Math.PI,
-        zMin: '-1000', zMax: '1000',
+        zMin: '-5', zMax: '5',
         thetaUnit: 'rad' as const,
       } as CylindricalBounds,
       sphericalBounds: {
-        rhoMin: '0', rhoMax: '1000',
+        rhoMin: '0', rhoMax: '5',
         thetaMin: '0', thetaMax: '2*pi',
         phiMin: '0', phiMax: 'pi',
         thetaUnit: 'rad' as const,
         phiUnit: 'rad' as const,
       } as SphericalBounds,
       cartesianTripleBounds: {
-        xMin: '-1000', xMax: '1000',
-        yMin: '-1000', yMax: '1000',
-        zMin: '-1000', zMax: '1000',
+        xMin: '-5', xMax: '5',
+        yMin: '-5', yMax: '5',
+        zMin: '-5', zMax: '5',
       } as CartesianTripleBounds,
 
       // ── Vector Field ──
@@ -193,19 +195,46 @@ export const useStore = create<AppState>()(
       chatMessages: [],
 
       // ── Actions: Mode ──
-      setVisualizationMode: (m) => set({ visualizationMode: m }),
-      setCoordinateSystem: (c) => set({ coordinateSystem: c }),
+      setVisualizationMode: (m) =>
+        set((s) => ({
+          visualizationMode: m,
+          history: [captureSnapshot(s), ...s.history].slice(0, 20),
+        })),
+      setCoordinateSystem: (c) =>
+        set((s) => ({
+          coordinateSystem: c,
+          history: [captureSnapshot(s), ...s.history].slice(0, 20),
+        })),
       setColorScheme: (c) => set({ colorScheme: c }),
 
       // ── Actions: Integral ──
       setType: (t) =>
-        set({
+        set((s) => ({
           integralType: t,
           funcExpr: t === 'triple' ? '1' : 'x*x + y*y',
-        }),
-      setFuncExpr: (expr) => set({ funcExpr: expr }),
-      setBounds: (bounds) =>
-        set((s) => ({ bounds: { ...s.bounds, ...bounds } })),
+          history: [captureSnapshot(s), ...s.history].slice(0, 20),
+        })),
+      setFuncExpr: (expr) => {
+        set({ funcExpr: expr });
+        // Debounce: only save history after user stops typing
+        if (historyDebounceTimer) clearTimeout(historyDebounceTimer);
+        historyDebounceTimer = setTimeout(() => {
+          const s = useStore.getState();
+          useStore.setState({
+            history: [captureSnapshot(s), ...s.history].slice(0, 20),
+          });
+        }, 800);
+      },
+      setBounds: (bounds) => {
+        set((s) => ({ bounds: { ...s.bounds, ...bounds } }));
+        if (historyDebounceTimer) clearTimeout(historyDebounceTimer);
+        historyDebounceTimer = setTimeout(() => {
+          const s = useStore.getState();
+          useStore.setState({
+            history: [captureSnapshot(s), ...s.history].slice(0, 20),
+          });
+        }, 600);
+      },
       setZBounds: (z) =>
         set((s) => ({ zBounds: { ...s.zBounds, ...z } })),
       setResolution: (r) =>
@@ -326,6 +355,7 @@ export const useStore = create<AppState>()(
             zBounds: preset.defaultZBounds
               ? { ...s.zBounds, ...preset.defaultZBounds }
               : s.zBounds,
+            history: [captureSnapshot(s), ...s.history].slice(0, 20),
           };
         }),
       addBookmark: (name) =>
