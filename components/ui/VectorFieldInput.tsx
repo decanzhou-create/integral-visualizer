@@ -10,6 +10,8 @@ export default function VectorFieldInput() {
   const showStreamlines = useStore((s) => s.showStreamlines);
   const streamlineDensity = useStore((s) => s.streamlineDensity);
   const showEquipotential = useStore((s) => s.showEquipotential);
+  const showDivergence = useStore((s) => s.showDivergence);
+  const showCurl = useStore((s) => s.showCurl);
   const arrowScale = useStore((s) => s.arrowScale);
   const setVectorField = useStore((s) => s.setVectorField);
   const setBounds = useStore((s) => s.setBounds);
@@ -89,7 +91,7 @@ export default function VectorFieldInput() {
               <span className="text-[10px] text-slate-500">{key}</span>
               <input
                 type="number"
-                step="0.5"
+                step="10"
                 value={bounds[key as keyof typeof bounds]}
                 onChange={(e) =>
                   setBounds({ [key]: parseFloat(e.target.value) || 0 })
@@ -112,7 +114,7 @@ export default function VectorFieldInput() {
                 <span className="text-[10px] text-slate-500">{key}</span>
                 <input
                   type="number"
-                  step="0.5"
+                  step="10"
                   value={zBounds[key as 'zMin' | 'zMax']}
                   onChange={(e) =>
                     setZBounds({ [key]: parseFloat(e.target.value) || 0 })
@@ -168,6 +170,30 @@ export default function VectorFieldInput() {
             className="accent-purple-500"
           />
           显示等势线
+        </label>
+
+        <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={showDivergence}
+            onChange={(e) =>
+              useStore.setState({ showDivergence: e.target.checked })
+            }
+            className="accent-red-500"
+          />
+          显示散度热力图
+        </label>
+
+        <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={showCurl}
+            onChange={(e) =>
+              useStore.setState({ showCurl: e.target.checked })
+            }
+            className="accent-green-500"
+          />
+          显示旋度场
         </label>
       </div>
 

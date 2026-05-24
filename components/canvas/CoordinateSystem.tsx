@@ -7,14 +7,34 @@ interface Props {
   size: number;
 }
 
+// Math (x,y,z) → Three.js (x,z,y):
+//   math X → Three.js X (horizontal)
+//   math Y → Three.js Z (horizontal)
+//   math Z → Three.js Y (vertical)
+
 function axisPoints(length: number, dir: 'x' | 'y' | 'z'): [number, number, number][] {
-  const l = dir === 'x' ? length : 0;
-  const h = dir === 'y' ? length : 0;
-  const d = dir === 'z' ? length : 0;
-  return [
-    [-l, -h, -d],
-    [l, h, d],
-  ];
+  const l = length;
+  if (dir === 'x') return [[-l, 0, 0], [l, 0, 0]];
+  if (dir === 'y') return [[0, 0, -l], [0, 0, l]];
+  return [[0, -l, 0], [0, l, 0]];
+}
+
+function formatTickLabel(value: number): string {
+  return Number(value.toFixed(10)).toString();
+}
+
+function generateTickPositions(length: number, increment: number): number[] {
+  const positions: number[] = [];
+  const count = Math.floor(length / increment);
+  const maxTicks = 300;
+  const step = count > maxTicks ? Math.ceil(count / maxTicks) : 1;
+  for (let i = -count; i <= count; i++) {
+    if (step > 1 && i % step !== 0) continue;
+    const pos = i * increment;
+    if (Math.abs(pos) < 0.001) continue;
+    positions.push(pos);
+  }
+  return positions;
 }
 
 function Axis({
@@ -22,22 +42,41 @@ function Axis({
   length,
   color,
   label,
+  tickIncrement,
 }: {
   dir: 'x' | 'y' | 'z';
   length: number;
   color: string;
   label: string;
+  tickIncrement: number;
 }) {
   const pts = axisPoints(length, dir);
   const half = length * 1.1;
-  const pos: [number, number, number] =
-    dir === 'x' ? [half, 0, 0] : dir === 'y' ? [0, half, 0] : [0, 0, half];
+  const labelPos: [number, number, number] =
+    dir === 'x' ? [half, 0, 0] : dir === 'y' ? [0, 0, half] : [0, half, 0];
+
+  const ticks = generateTickPositions(length, tickIncrement);
+
+  const tickLabelPos = (val: number): [number, number, number] => {
+    if (dir === 'x') return [val, -0.35, 0];
+    if (dir === 'y') return [0, -0.35, val];
+    return [-0.35, val, 0];
+  };
+
+  const tickMeshPos = (val: number): [number, number, number] => {
+    if (dir === 'x') return [val, -0.15, 0];
+    if (dir === 'y') return [0, -0.15, val];
+    return [-0.15, val, 0];
+  };
+
+  const tickBoxArgs: [number, number, number] =
+    dir === 'z' ? [0.08, 0.02, 0.02] : [0.02, 0.08, 0.02];
 
   return (
     <group>
       <Line points={pts} color={color} lineWidth={1.5} />
       <Text
-        position={pos}
+        position={labelPos}
         fontSize={0.3}
         color={color}
         anchorX="center"
@@ -45,6 +84,23 @@ function Axis({
       >
         {label}
       </Text>
+      {ticks.map((val) => (
+        <group key={`tick-${dir}-${val}`}>
+          <mesh position={tickMeshPos(val)}>
+            <boxGeometry args={tickBoxArgs} />
+            <meshBasicMaterial color={color} />
+          </mesh>
+          <Text
+            position={tickLabelPos(val)}
+            fontSize={0.4}
+            color={color}
+            anchorX="center"
+            anchorY="middle"
+          >
+            {formatTickLabel(val)}
+          </Text>
+        </group>
+      ))}
     </group>
   );
 }
@@ -62,34 +118,9 @@ export default function CoordinateSystem({ size }: Props) {
         <meshBasicMaterial color="#333" />
       </mesh>
 
-      {/* Axes */}
-      <Axis dir="x" length={size} color={axisColorX} label="X" />
-      <Axis dir="y" length={size} color={axisColorY} label="Y" />
-      <Axis dir="z" length={size} color={axisColorZ} label="Z" />
-
-      {/* Tick marks on X axis */}
-      {Array.from({ length: Math.floor(size) * 2 + 1 }, (_, i) => {
-        const x = -size + i * 0.5;
-        if (Math.abs(x) < 0.01) return null;
-        return (
-          <mesh key={`tx-${x}`} position={[x, -0.15, 0]}>
-            <boxGeometry args={[0.02, 0.08, 0.02]} />
-            <meshBasicMaterial color={axisColorX} />
-          </mesh>
-        );
-      })}
-
-      {/* Tick marks on Z axis (displayed in 3D as Z, but maps to math Y) */}
-      {Array.from({ length: Math.floor(size) * 2 + 1 }, (_, i) => {
-        const z = -size + i * 0.5;
-        if (Math.abs(z) < 0.01) return null;
-        return (
-          <mesh key={`tz-${z}`} position={[0, -0.15, z]}>
-            <boxGeometry args={[0.02, 0.08, 0.02]} />
-            <meshBasicMaterial color={axisColorZ} />
-          </mesh>
-        );
-      })}
+      <Axis dir="x" length={size} color={axisColorX} label="X" tickIncrement={1} />
+      <Axis dir="y" length={size} color={axisColorY} label="Y" tickIncrement={1} />
+      <Axis dir="z" length={size} color={axisColorZ} label="Z" tickIncrement={1} />
     </group>
   );
 }

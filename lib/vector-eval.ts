@@ -1,13 +1,15 @@
 import { parse } from 'mathjs';
 import type { MathNode } from 'mathjs';
+import { preprocessExpression } from './expr-preprocess';
 
 const cache = new Map<string, MathNode>();
 
 function getCompiled(expr: string): MathNode {
-  let node = cache.get(expr);
+  const processed = preprocessExpression(expr);
+  let node = cache.get(processed);
   if (!node) {
-    node = parse(expr);
-    cache.set(expr, node);
+    node = parse(processed);
+    cache.set(processed, node);
   }
   return node;
 }

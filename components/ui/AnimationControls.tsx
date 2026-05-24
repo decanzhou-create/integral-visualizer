@@ -9,9 +9,9 @@ export default function AnimationControls() {
     funcExpr, bounds, integralType,
     animPlaying, animSubdivisions, animSpeed,
     sweepMode, sweepPosition,
-    selectedPrism,
+    selectedPrism, showCurveBall,
     setAnimPlaying, setAnimSubdivisions, setAnimSpeed, resetAnimation,
-    setSweepMode,
+    setSweepMode, setShowCurveBall,
   } = useStore();
 
   const { riemannSum, trueValue } = useMemo(() => {
@@ -222,6 +222,23 @@ export default function AnimationControls() {
             : sweepMode === 'y-first'
             ? '平面沿 Y 轴从定义域下端扫描到上端，展示截面曲线与区域面积。'
             : '选择扫描方向观察积分变量从定义域最低处上升到最高处的过程。'}
+        </p>
+      </div>
+
+      {/* Curve ball toggle */}
+      <div className="mt-4 pt-4 border-t border-purple-900/30">
+        <button
+          onClick={() => setShowCurveBall(!showCurveBall)}
+          className={`w-full py-2 rounded-lg text-sm font-medium transition-all ${
+            showCurveBall
+              ? 'bg-pink-600 text-white'
+              : 'bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-700'
+          }`}
+        >
+          {showCurveBall ? '🔴 关闭曲线小球' : '⚪ 显示曲线小球'}
+        </button>
+        <p className="text-[10px] text-slate-600 leading-relaxed mt-1.5">
+          粉色发光小球沿函数曲线从积分下限匀速运动到上限，直观展示被积函数的变化趋势。
         </p>
       </div>
 

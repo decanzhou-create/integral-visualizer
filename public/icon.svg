@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <!-- Background gradient -->
+    <radialGradient id="bg" cx="50%" cy="45%" r="70%">
+      <stop offset="0%" stop-color="#141438"/>
+      <stop offset="60%" stop-color="#0a0a1e"/>
+      <stop offset="100%" stop-color="#050515"/>
+    </radialGradient>
+
+    <!-- Glowing integral gradient -->
+    <linearGradient id="integralGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffe680"/>
+      <stop offset="40%" stop-color="#f0c040"/>
+      <stop offset="70%" stop-color="#d4a020"/>
+      <stop offset="100%" stop-color="#f0c040"/>
+    </linearGradient>
+
+    <!-- Outer glow for integral -->
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f0c040" stop-opacity="0.35"/>
+      <stop offset="50%" stop-color="#f0c040" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#f0c040" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Cyan accent glow -->
+    <radialGradient id="cyanGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#00e5ff" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Particle glow filter -->
+    <filter id="particleGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="1.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- Integral glow filter -->
+    <filter id="integralGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="blur1"/>
+      <feGaussianBlur stdDeviation="8" result="blur2"/>
+      <feGaussianBlur stdDeviation="12" result="blur3"/>
+      <feMerge>
+        <feMergeNode in="blur3"/>
+        <feMergeNode in="blur2"/>
+        <feMergeNode in="blur1"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- Subtle grain -->
+    <filter id="noise">
+      <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.04"/>
+      </feComponentTransfer>
+    </filter>
+
+    <!-- Corner decoration gradient -->
+    <linearGradient id="cornerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#00e5ff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="256" height="256" rx="32" fill="url(#bg)"/>
+
+  <!-- Grid lines -->
+  <g stroke="#1a2a4a" stroke-width="0.5" opacity="0.6">
+    <!-- Horizontal grid -->
+    <line x1="0" y1="42" x2="256" y2="42"/>
+    <line x1="0" y1="85" x2="256" y2="85"/>
+    <line x1="0" y1="128" x2="256" y2="128"/>
+    <line x1="0" y1="171" x2="256" y2="171"/>
+    <line x1="0" y1="214" x2="256" y2="214"/>
+    <!-- Vertical grid -->
+    <line x1="42" y1="0" x2="42" y2="256"/>
+    <line x1="85" y1="0" x2="85" y2="256"/>
+    <line x1="128" y1="0" x2="128" y2="256"/>
+    <line x1="171" y1="0" x2="171" y2="256"/>
+    <line x1="214" y1="0" x2="214" y2="256"/>
+  </g>
+
+  <!-- Highlighted grid lines (cyan) -->
+  <g stroke="#00e5ff" stroke-width="0.8" opacity="0.15">
+    <line x1="0" y1="64" x2="256" y2="64"/>
+    <line x1="0" y1="192" x2="256" y2="192"/>
+    <line x1="64" y1="0" x2="64" y2="256"/>
+    <line x1="192" y1="0" x2="192" y2="256"/>
+  </g>
+
+  <!-- Corner decorations -->
+  <g fill="none" stroke="#00e5ff" stroke-width="1.2" opacity="0.3">
+    <path d="M18,48 L18,24 Q18,18 24,18 L48,18"/>
+    <path d="M208,18 L232,18 Q238,18 238,24 L238,48"/>
+    <path d="M238,208 L238,232 Q238,238 232,238 L208,238"/>
+    <path d="M48,238 L24,238 Q18,238 18,232 L18,208"/>
+  </g>
+
+  <!-- Central glow behind integral -->
+  <ellipse cx="128" cy="128" rx="100" ry="120" fill="url(#glow)"/>
+
+  <!-- Integral symbol -->
+  <text x="128" y="152" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="140" font-weight="normal" fill="url(#integralGrad)" filter="url(#integralGlow)" style="font-style: italic;">&#x222B;</text>
+
+  <!-- Floating particles -->
+  <g filter="url(#particleGlow)">
+    <!-- Cyan particles -->
+    <circle cx="50" cy="45" r="2" fill="#00e5ff" opacity="0.8">
+      <animate attributeName="opacity" values="0.3;0.8;0.3" dur="3s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="200" cy="55" r="1.5" fill="#00e5ff" opacity="0.6">
+      <animate attributeName="opacity" values="0.6;0.2;0.6" dur="2.5s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="40" cy="130" r="1.8" fill="#00e5ff" opacity="0.7">
+      <animate attributeName="opacity" values="0.5;0.9;0.5" dur="4s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="210" cy="140" r="2.2" fill="#00e5ff" opacity="0.5">
+      <animate attributeName="opacity" values="0.2;0.7;0.2" dur="3.2s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="55" cy="210" r="1.6" fill="#00e5ff" opacity="0.6">
+      <animate attributeName="opacity" values="0.7;0.3;0.7" dur="2.8s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="195" cy="215" r="1.3" fill="#00e5ff" opacity="0.4">
+      <animate attributeName="opacity" values="0.3;0.6;0.3" dur="3.6s" repeatCount="indefinite"/>
+    </circle>
+
+    <!-- Gold particles -->
+    <circle cx="75" cy="80" r="1.4" fill="#f0c040" opacity="0.6">
+      <animate attributeName="opacity" values="0.4;0.9;0.4" dur="2.2s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="180" cy="90" r="1.8" fill="#f0c040" opacity="0.5">
+      <animate attributeName="opacity" values="0.2;0.7;0.2" dur="3.8s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="70" cy="170" r="2" fill="#f0c040" opacity="0.7">
+      <animate attributeName="opacity" values="0.6;0.3;0.6" dur="3s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="185" cy="170" r="1.5" fill="#f0c040" opacity="0.5">
+      <animate attributeName="opacity" values="0.3;0.8;0.3" dur="2.7s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+
+  <!-- Small orbiting rings -->
+  <g fill="none" stroke-width="1" opacity="0.25">
+    <ellipse cx="85" cy="100" rx="12" ry="4" stroke="#00e5ff" transform="rotate(-30, 85, 100)">
+      <animateTransform attributeName="transform" type="rotate" from="-30 85 100" to="330 85 100" dur="8s" repeatCount="indefinite"/>
+    </ellipse>
+    <ellipse cx="175" cy="155" rx="10" ry="3" stroke="#f0c040" transform="rotate(25, 175, 155)">
+      <animateTransform attributeName="transform" type="rotate" from="25 175 155" to="385 175 155" dur="10s" repeatCount="indefinite"/>
+    </ellipse>
+  </g>
+
+  <!-- Bottom accent line -->
+  <line x1="60" y1="225" x2="196" y2="225" stroke="#f0c040" stroke-width="0.8" opacity="0.3"/>
+  <line x1="96" y1="225" x2="160" y2="225" stroke="#00e5ff" stroke-width="1" opacity="0.4"/>
+
+  <!-- Noise overlay -->
+  <rect width="256" height="256" rx="32" filter="url(#noise)" opacity="0.5"/>
+</svg>

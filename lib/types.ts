@@ -12,7 +12,18 @@ export interface ZBounds {
 
 export type IntegralType = 'double' | 'triple';
 export type VisualizationMode = 'integral' | 'vector-field' | 'line-integral' | 'surface-integral';
-export type CoordinateSystem = 'cartesian' | 'polar';
+export type CoordinateSystem = 'cartesian' | 'polar' | 'cylindrical' | 'spherical';
+export type SpecialPointType = 'max' | 'min' | 'saddle' | 'discontinuity';
+
+export interface SpecialPointData {
+  pos: [number, number, number];
+  domainPos: [number, number];
+  label: string;
+  color: string;
+  type: SpecialPointType;
+  value: number;
+  severity?: number;
+}
 export type ColorScheme = 'default' | 'protanopia' | 'deuteranopia' | 'tritanopia';
 
 export interface VectorFieldDef {
@@ -44,7 +55,7 @@ export interface PhysicsPreset {
   id: string;
   name: string;
   label: string;
-  category: 'electrostatics' | 'magnetostatics';
+  category: 'electrostatics' | 'magnetostatics' | 'education';
   vectorField: VectorFieldDef;
   constants?: Record<string, number>;
   description: string;
@@ -77,9 +88,14 @@ export interface SerializableState {
   resolution: number;
   domainConstraint?: string;
   polarBounds: PolarBounds;
+  cylindricalBounds: CylindricalBounds;
+  sphericalBounds: SphericalBounds;
+  cartesianTripleBounds?: CartesianTripleBounds;
   vectorField?: VectorFieldDef;
   showStreamlines?: boolean;
   showEquipotential?: boolean;
+  showDivergence?: boolean;
+  showCurl?: boolean;
   arrowScale?: number;
   activePreset?: string | null;
   path?: PathDef;
@@ -88,6 +104,7 @@ export interface SerializableState {
   fluxField?: VectorFieldDef | null;
   showNormals?: boolean;
   showFluxArrows?: boolean;
+  showSpecialPoints?: boolean;
   canvasColors?: CanvasColors;
   animSubdivisions: number;
   animSpeed: number;
@@ -109,6 +126,36 @@ export interface PolarBounds {
   thetaUnit: 'rad' | 'deg';
 }
 
+export interface CylindricalBounds {
+  rMin: string;
+  rMax: string;
+  thetaMin: number;
+  thetaMax: number;
+  zMin: string;
+  zMax: string;
+  thetaUnit: 'rad' | 'deg';
+}
+
+export interface SphericalBounds {
+  rhoMin: string;
+  rhoMax: string;
+  thetaMin: string;
+  thetaMax: string;
+  phiMin: string;
+  phiMax: string;
+  thetaUnit: 'rad' | 'deg';
+  phiUnit: 'rad' | 'deg';
+}
+
+export interface CartesianTripleBounds {
+  xMin: string;
+  xMax: string;
+  yMin: string;
+  yMax: string;
+  zMin: string;
+  zMax: string;
+}
+
 export interface IntegralParams {
   integralType: IntegralType;
   funcExpr: string;
@@ -117,6 +164,9 @@ export interface IntegralParams {
   resolution: number;
   domainConstraint?: string;
   polarBounds: PolarBounds;
+  cylindricalBounds: CylindricalBounds;
+  sphericalBounds: SphericalBounds;
+  cartesianTripleBounds?: CartesianTripleBounds;
 }
 
 export interface NLParams {
@@ -127,11 +177,17 @@ export interface NLParams {
   zBounds?: Partial<ZBounds>;
   resolution?: number;
   domainConstraint?: string | null;
+  polarBounds?: Partial<PolarBounds>;
+  cylindricalBounds?: Partial<CylindricalBounds>;
+  sphericalBounds?: Partial<SphericalBounds>;
+  cartesianTripleBounds?: Partial<CartesianTripleBounds>;
   components?: [string, string, string];
   domain?: '2d' | '3d';
   arrowScale?: number;
   showStreamlines?: boolean;
   showEquipotential?: boolean;
+  showDivergence?: boolean;
+  showCurl?: boolean;
   path?: Partial<PathDef>;
   showPathAnimation?: boolean;
   surface?: Partial<SurfaceDef>;
@@ -160,17 +216,24 @@ export interface AppState extends IntegralParams, AnimationState {
   showStreamlines: boolean;
   streamlineDensity: number;
   showEquipotential: boolean;
+  showDivergence: boolean;
+  showCurl: boolean;
   arrowScale: number;
   activePreset: string | null;
 
   path: PathDef;
   showPathAnimation: boolean;
   particleProgress: number;
+  showCurveBall: boolean;
+  tangentPoint: { x: number; y: number } | null;
+  showTangent: boolean;
 
   surface: SurfaceDef;
   fluxField: VectorFieldDef | null;
   showNormals: boolean;
   showFluxArrows: boolean;
+
+  showSpecialPoints: boolean;
 
   uiState: UIState;
   bookmarks: Bookmark[];
@@ -187,6 +250,9 @@ export interface AppState extends IntegralParams, AnimationState {
   setResolution: (r: number) => void;
   setAll: (params: NLParams) => void;
   setPolarBounds: (pb: Partial<PolarBounds>) => void;
+  setCylindricalBounds: (cb: Partial<CylindricalBounds>) => void;
+  setSphericalBounds: (sb: Partial<SphericalBounds>) => void;
+  setCartesianTripleBounds: (cb: Partial<CartesianTripleBounds>) => void;
   setAnimPlaying: (p: boolean) => void;
   setAnimStep: (s: number) => void;
   setAnimSubdivisions: (n: number) => void;
@@ -199,6 +265,9 @@ export interface AppState extends IntegralParams, AnimationState {
   setPath: (p: Partial<PathDef>) => void;
   setShowPathAnimation: (v: boolean) => void;
   setParticleProgress: (p: number) => void;
+  setShowCurveBall: (v: boolean) => void;
+  setTangentPoint: (p: { x: number; y: number } | null) => void;
+  setShowTangent: (v: boolean) => void;
   setSurface: (s: Partial<SurfaceDef>) => void;
   setFluxField: (f: VectorFieldDef | null) => void;
   toggleUI: (panel: 'left' | 'right' | 'mobileMenu') => void;
@@ -209,6 +278,7 @@ export interface AppState extends IntegralParams, AnimationState {
   pushHistory: () => void;
   restoreHistory: (index: number) => void;
   clearHistory: () => void;
+  setShowSpecialPoints: (v: boolean) => void;
   setCanvasColors: (c: Partial<CanvasColors>) => void;
 }
 

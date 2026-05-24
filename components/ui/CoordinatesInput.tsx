@@ -36,12 +36,15 @@ export default function CoordinatesInput() {
           <div key={key}>
             <span className="text-[10px] text-slate-500">{label}</span>
             <input
-              type="number"
-              step={0.1}
+              type="text"
+              inputMode="decimal"
               value={polarBounds[key as keyof typeof polarBounds] as number}
-              onChange={(e) =>
-                setPolarBounds({ [key]: parseFloat(e.target.value) || 0 })
-              }
+              onChange={(e) => {
+                const raw = e.target.value;
+                if (raw === '' || raw === '-') return;
+                const n = parseFloat(raw);
+                if (!isNaN(n)) setPolarBounds({ [key]: n });
+              }}
               className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-slate-200
                          focus:outline-none focus:border-purple-500 text-center font-mono mt-0.5"
             />
@@ -58,16 +61,19 @@ export default function CoordinatesInput() {
           <div key={key}>
             <span className="text-[10px] text-slate-500">{label}</span>
             <input
-              type="number"
-              step={polarBounds.thetaUnit === 'deg' ? 5 : 0.1}
+              type="text"
+              inputMode="decimal"
               value={
                 key === 'thetaMin'
                   ? polarBounds.thetaMin
                   : polarBounds.thetaMax
               }
-              onChange={(e) =>
-                setPolarBounds({ [key]: parseFloat(e.target.value) || 0 })
-              }
+              onChange={(e) => {
+                const raw = e.target.value;
+                if (raw === '' || raw === '-') return;
+                const n = parseFloat(raw);
+                if (!isNaN(n)) setPolarBounds({ [key]: n });
+              }}
               className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-slate-200
                          focus:outline-none focus:border-purple-500 text-center font-mono mt-0.5"
             />

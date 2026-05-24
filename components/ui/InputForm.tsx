@@ -1,16 +1,65 @@
 'use client';
 
+import { useRef, useEffect, useCallback } from 'react';
 import { useStore } from '@/lib/store';
-import type { ZBounds } from '@/lib/types';
+import type { CoordinateSystem } from '@/lib/types';
 import CoordinatesInput from './CoordinatesInput';
+import CylindricalInput from './CylindricalInput';
+import SphericalInput from './SphericalInput';
+import CartesianTripleInput from './CartesianTripleInput';
+
+const QUICK_BUTTONS = [
+  { label: 'sin()', template: 'sin()', cursor: 4 },
+  { label: 'cos()', template: 'cos()', cursor: 4 },
+  { label: 'tan()', template: 'tan()', cursor: 4 },
+  { label: 'asin()', template: 'asin()', cursor: 5 },
+  { label: 'acos()', template: 'acos()', cursor: 5 },
+  { label: 'atan()', template: 'atan()', cursor: 5 },
+  { label: 'ln()', template: 'ln()', cursor: 3 },
+  { label: 'log()', template: 'log()', cursor: 4 },
+  { label: 'exp()', template: 'exp()', cursor: 4 },
+  { label: 'sqrt()', template: 'sqrt()', cursor: 5 },
+  { label: 'abs()', template: 'abs()', cursor: 4 },
+  { label: 'x²', template: '^2', cursor: 2 },
+  { label: 'x³', template: '^3', cursor: 2 },
+  { label: '1/x', template: '1/', cursor: 2 },
+  { label: '|x|', template: 'abs()', cursor: 4 },
+  { label: 'eˣ', template: 'exp()', cursor: 4 },
+  { label: 'π', template: 'pi', cursor: 2 },
+];
 
 export default function InputForm() {
   const {
-    integralType, funcExpr, bounds, zBounds, resolution,
-    coordinateSystem,
-    setType, setFuncExpr, setBounds, setZBounds, setResolution,
-    setCoordinateSystem,
+    integralType, funcExpr, bounds, resolution,
+    coordinateSystem, showSpecialPoints, tangentPoint, showTangent,
+    setType, setFuncExpr, setBounds, setResolution,
+    setCoordinateSystem, setShowSpecialPoints, setTangentPoint,
   } = useStore();
+
+  const inputRef = useRef<HTMLInputElement>(null);
+  const pendingCursorRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (pendingCursorRef.current !== null && inputRef.current) {
+      const pos = pendingCursorRef.current;
+      inputRef.current.setSelectionRange(pos, pos);
+      inputRef.current.focus();
+      pendingCursorRef.current = null;
+    }
+  }, [funcExpr]);
+
+  const insertTemplate = useCallback(
+    (template: string, cursorOffset: number) => {
+      const input = inputRef.current;
+      if (!input) return;
+      const start = input.selectionStart ?? funcExpr.length;
+      const end = input.selectionEnd ?? funcExpr.length;
+      const newValue = funcExpr.slice(0, start) + template + funcExpr.slice(end);
+      setFuncExpr(newValue);
+      pendingCursorRef.current = start + cursorOffset;
+    },
+    [funcExpr, setFuncExpr]
+  );
 
   return (
     <div className="space-y-5">
@@ -38,34 +87,54 @@ export default function InputForm() {
         </div>
       </div>
 
-      {/* Coordinate system (double integral only) */}
-      {integralType === 'double' && (
-        <div>
-          <label className="text-xs text-purple-300/70 mb-1.5 block">坐标系</label>
-          <div className="flex gap-2">
-            {(['cartesian', 'polar'] as const).map((sys) => (
+      {/* Coordinate system */}
+      <div>
+        <label className="text-xs text-purple-300/70 mb-1.5 block">坐标系</label>
+        <div className="flex gap-2 flex-wrap">
+          {integralType === 'double' ? (
+            (['cartesian', 'polar'] as CoordinateSystem[]).map((sys) => (
               <button
                 key={sys}
                 onClick={() => setCoordinateSystem(sys)}
-                className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-all ${
+                className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-all min-w-[60px] ${
                   coordinateSystem === sys
                     ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/30'
                     : 'bg-slate-800 text-slate-400 hover:bg-slate-700 border border-slate-700'
                 }`}
               >
-                {sys === 'cartesian' ? '直角坐标' : '极坐标'}
+                {sys === 'cartesian' ? '直角' : '极坐标'}
               </button>
-            ))}
-          </div>
+            ))
+          ) : (
+            (['cartesian', 'cylindrical', 'spherical'] as CoordinateSystem[]).map((sys) => (
+              <button
+                key={sys}
+                onClick={() => setCoordinateSystem(sys)}
+                className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-all min-w-[60px] ${
+                  coordinateSystem === sys
+                    ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/30'
+                    : 'bg-slate-800 text-slate-400 hover:bg-slate-700 border border-slate-700'
+                }`}
+              >
+                {sys === 'cartesian' ? '直角' : sys === 'cylindrical' ? '柱面' : '球面'}
+              </button>
+            ))
+          )}
         </div>
-      )}
+      </div>
 
       {/* Function expression */}
       <div>
         <label className="text-xs text-purple-300/70 mb-1.5 block">
-          {integralType === 'double' ? 'f(x, y)' : 'f(x, y, z)'} 表达式
+          {integralType === 'double'
+            ? (coordinateSystem === 'polar' ? 'f(r, θ)' : 'f(x, y)')
+            : (coordinateSystem === 'cylindrical' ? 'f(r, θ, z)'
+              : coordinateSystem === 'spherical' ? 'f(ρ, θ, φ)'
+              : 'f(x, y, z)')
+          } 表达式
         </label>
         <input
+          ref={inputRef}
           type="text"
           value={funcExpr}
           onChange={(e) => setFuncExpr(e.target.value)}
@@ -74,14 +143,33 @@ export default function InputForm() {
                      font-mono placeholder:text-slate-600"
           placeholder={integralType === 'double' ? 'x^2 + y^2' : '1'}
         />
+        <div className="flex flex-wrap gap-1 mt-1.5">
+          {QUICK_BUTTONS.map((btn) => (
+            <button
+              key={btn.label}
+              type="button"
+              onClick={() => insertTemplate(btn.template, btn.cursor)}
+              className="bg-slate-800 text-slate-400 hover:bg-slate-700 border border-slate-700
+                         rounded text-[10px] px-1.5 py-0.5 font-mono transition-colors
+                         hover:text-slate-200 active:bg-slate-600"
+              title={btn.label}
+            >
+              {btn.label}
+            </button>
+          ))}
+        </div>
         <p className="text-[10px] text-slate-500 mt-1">
-          支持 +, -, *, /, ^, sqrt(), sin(), cos(), abs() 等
+          支持 +, -, *, /, ^, sin, cos, tan, ln/log, exp, sqrt, abs, pi, e 等
         </p>
       </div>
 
-      {/* XY Bounds (cartesian) or Polar Bounds */}
+      {/* Bounds */}
       {coordinateSystem === 'polar' && integralType === 'double' ? (
         <CoordinatesInput />
+      ) : coordinateSystem === 'cylindrical' && integralType === 'triple' ? (
+        <CylindricalInput />
+      ) : coordinateSystem === 'spherical' && integralType === 'triple' ? (
+        <SphericalInput />
       ) : (
         <div>
           <label className="text-xs text-purple-300/70 mb-1.5 block">
@@ -97,12 +185,15 @@ export default function InputForm() {
               <div key={key}>
                 <span className="text-[10px] text-slate-500">{label}</span>
                 <input
-                  type="number"
-                  step="0.1"
+                  type="text"
+                  inputMode="decimal"
                   value={bounds[key as keyof typeof bounds]}
-                  onChange={(e) =>
-                    setBounds({ [key]: parseFloat(e.target.value) || 0 })
-                  }
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    if (raw === '' || raw === '-') return;
+                    const n = parseFloat(raw);
+                    if (!isNaN(n)) setBounds({ [key]: n });
+                  }}
                   className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-slate-200
                              focus:outline-none focus:border-purple-500 text-center font-mono mt-0.5"
                 />
@@ -112,37 +203,15 @@ export default function InputForm() {
         </div>
       )}
 
-      {/* Z Bounds (only for triple integral) */}
-      {integralType === 'triple' && (
-        <div>
-          <label className="text-xs text-purple-300/70 mb-1.5 block">z 范围</label>
-          <div className="grid grid-cols-2 gap-2">
-            {[
-              { key: 'zMin', label: 'z 下界' },
-              { key: 'zMax', label: 'z 上界' },
-            ].map(({ key, label }) => (
-              <div key={key}>
-                <span className="text-[10px] text-slate-500">{label}</span>
-                <input
-                  type="number"
-                  step="0.1"
-                  value={zBounds[key as keyof ZBounds]}
-                  onChange={(e) =>
-                    setZBounds({ [key]: parseFloat(e.target.value) || 0 })
-                  }
-                  className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-slate-200
-                             focus:outline-none focus:border-purple-500 text-center font-mono mt-0.5"
-                />
-              </div>
-            ))}
-          </div>
-        </div>
+      {/* Z Bounds (only for triple integral in cartesian) */}
+      {integralType === 'triple' && coordinateSystem === 'cartesian' && (
+        <CartesianTripleInput />
       )}
 
       {/* Resolution */}
       <div>
         <label className="text-xs text-purple-300/70 mb-1.5 block">
-          采样精度: <span className="text-purple-300 font-mono">{resolution}</span>
+          曲线光滑度: <span className="text-purple-300 font-mono">{resolution}</span>
         </label>
         <input
           type="range"
@@ -157,6 +226,83 @@ export default function InputForm() {
           <span>高</span>
         </div>
       </div>
+
+      {/* Tangent Point (only for double integral in cartesian) */}
+      {integralType === 'double' && coordinateSystem === 'cartesian' && (
+        <div className="pt-3 border-t border-slate-800 space-y-2">
+          <label className="text-xs text-blue-300/70 block">切平面点 (x₀, y₀)</label>
+          <div className="grid grid-cols-2 gap-2">
+            {(['x', 'y'] as const).map((axis) => (
+              <div key={axis}>
+                <span className="text-[10px] text-slate-500">{axis}₀</span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={tangentPoint?.[axis] ?? (axis === 'x' ? (bounds.xMin + bounds.xMax) / 2 : (bounds.yMin + bounds.yMax) / 2)}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    if (raw === '' || raw === '-') return;
+                    const val = parseFloat(raw);
+                    if (isNaN(val)) return;
+                    const other = tangentPoint
+                      ? (axis === 'x' ? tangentPoint.y : tangentPoint.x)
+                      : (axis === 'x' ? (bounds.yMin + bounds.yMax) / 2 : (bounds.xMin + bounds.xMax) / 2);
+                    setTangentPoint({
+                      x: axis === 'x' ? val : other,
+                      y: axis === 'y' ? val : other,
+                    });
+                  }}
+                  className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-slate-200
+                             focus:outline-none focus:border-blue-500 text-center font-mono mt-0.5"
+                />
+              </div>
+            ))}
+          </div>
+          <button
+            onClick={() => {
+              if (showTangent) {
+                useStore.setState({ showTangent: false });
+              } else {
+                const pt = tangentPoint ?? {
+                  x: (bounds.xMin + bounds.xMax) / 2,
+                  y: (bounds.yMin + bounds.yMax) / 2,
+                };
+                setTangentPoint(pt);
+              }
+            }}
+            className={`w-full py-1.5 rounded-lg text-xs font-medium transition-all ${
+              showTangent
+                ? 'bg-blue-600 text-white'
+                : 'bg-slate-800 text-slate-400 border border-slate-700 hover:text-slate-200'
+            }`}
+          >
+            {showTangent ? '🔵 切平面已显示' : '显示切平面 & 法线'}
+          </button>
+          <p className="text-[10px] text-slate-600 leading-relaxed">
+            在曲面上指定点处显示切平面（蓝色半透明）和法线（橙色），右侧面板显示方程。
+          </p>
+        </div>
+      )}
+
+      {/* Special Points Toggle (only for double integral) */}
+      {integralType === 'double' && (
+        <div className="flex items-center justify-between pt-3 border-t border-slate-800">
+          <div>
+            <span className="text-xs text-purple-300/70">特殊点标记</span>
+            <p className="text-[10px] text-slate-500 mt-0.5">极值、鞍点、间断点</p>
+          </div>
+          <button
+            onClick={() => setShowSpecialPoints(!showSpecialPoints)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+              showSpecialPoints
+                ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/30'
+                : 'bg-slate-800 text-slate-400 border border-slate-700'
+            }`}
+          >
+            {showSpecialPoints ? '显示' : '隐藏'}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,13 +1,15 @@
 import { parse } from 'mathjs';
 import type { MathNode } from 'mathjs';
+import { preprocessExpression } from './expr-preprocess';
 
 let compiledExpr: MathNode | null = null;
 let lastExpr = '';
 
 function getCompiled(expr: string) {
-  if (expr !== lastExpr || !compiledExpr) {
-    compiledExpr = parse(expr);
-    lastExpr = expr;
+  const processed = preprocessExpression(expr);
+  if (processed !== lastExpr || !compiledExpr) {
+    compiledExpr = parse(processed);
+    lastExpr = processed;
   }
   return compiledExpr;
 }
@@ -18,6 +20,17 @@ export function evalFunc(expr: string, x: number, y: number, z?: number): number
     return node.evaluate({ x, y, z: z ?? 0, X: x, Y: y, Z: z ?? 0 });
   } catch {
     return 0;
+  }
+}
+
+export function evalFuncOrNull(expr: string, x: number, y: number, z?: number): number | null {
+  try {
+    const node = getCompiled(expr);
+    const val = node.evaluate({ x, y, z: z ?? 0, X: x, Y: y, Z: z ?? 0 });
+    if (typeof val !== 'number' || !isFinite(val)) return null;
+    return val;
+  } catch {
+    return null;
   }
 }
 

@@ -1,4 +1,5 @@
 import type { NLParams, VisualizationMode } from './types';
+import { preprocessExpression } from './expr-preprocess';
 
 // Map Chinese math phrases to math expressions
 const CHINESE_MATH: Record<string, string> = {
@@ -18,11 +19,22 @@ const CHINESE_MATH: Record<string, string> = {
   '正弦': 'sin(',
   '余弦': 'cos(',
   '正切': 'tan(',
+  '余切': 'cot(',
+  '正割': 'sec(',
+  '余割': 'csc(',
+  '反正弦': 'asin(',
+  '反余弦': 'acos(',
+  '反正切': 'atan(',
   '指数': 'exp(',
+  '自然对数': 'log(',
   '对数': 'log(',
+  '常用对数': 'log10(',
   '根号': 'sqrt(',
   '开方': 'sqrt(',
   '绝对值': 'abs(',
+  '双曲正弦': 'sinh(',
+  '双曲余弦': 'cosh(',
+  '双曲正切': 'tanh(',
 };
 
 function chineseToMath(text: string): string {
@@ -35,23 +47,13 @@ function chineseToMath(text: string): string {
   result = result.replace(/([a-zA-Z])的立方/g, '$1^3');
   result = result.replace(/([a-zA-Z])的(\d+)次方/g, '$1^$2');
 
-  // sin x → sin(x)
-  result = result.replace(/sin\s+([a-zA-Z])(?!\w*\()/g, 'sin($1)');
-  result = result.replace(/cos\s+([a-zA-Z])(?!\w*\()/g, 'cos($1)');
-  result = result.replace(/sqrt\s+([a-zA-Z])(?!\w*\()/g, 'sqrt($1)');
-
   // Replace Chinese operators
   for (const [cn, math] of Object.entries(CHINESE_MATH)) {
-    result = result.replace(new RegExp(cn, 'g'), math);
+    result = result.split(cn).join(math);
   }
 
-  // Close unclosed parentheses from sin/cos/sqrt
-  const openSin = (result.match(/sin\(/g) || []).length;
-  const closeSin = (result.match(/sin\([^)]*\)/g) || []).length;
-  for (let i = 0; i < openSin - closeSin + (result.match(/sin\([^)]*$/g)?.length || 0); i++) {
-    // Try to close: sin(x → sin(x)
-    result = result.replace(/sin\(([a-zA-Z0-9^/*+\-.]+)(?![)a-zA-Z])/g, 'sin($1)');
-  }
+  // Apply shared expression preprocessing (ln→log, sinx→sin(x), etc.)
+  result = preprocessExpression(result);
 
   return result;
 }

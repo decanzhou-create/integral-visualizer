@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { AppState, IntegralType, Bounds2D, ZBounds, VisualizationMode, CoordinateSystem, ColorScheme, SerializableState, CanvasColors, VectorFieldDef, PathDef, SurfaceDef } from './types';
+import type { AppState, IntegralType, Bounds2D, ZBounds, VisualizationMode, CoordinateSystem, ColorScheme, SerializableState, CanvasColors, VectorFieldDef, PathDef, SurfaceDef, CylindricalBounds, SphericalBounds, PolarBounds, CartesianTripleBounds } from './types';
 import { PHYSICS_PRESETS } from './physics-presets';
 
 function captureSnapshot(s: AppState): SerializableState {
@@ -15,9 +15,14 @@ function captureSnapshot(s: AppState): SerializableState {
     resolution: s.resolution,
     domainConstraint: s.domainConstraint,
     polarBounds: { ...s.polarBounds },
+    cylindricalBounds: { ...s.cylindricalBounds },
+    sphericalBounds: { ...s.sphericalBounds },
+    cartesianTripleBounds: s.cartesianTripleBounds ? { ...s.cartesianTripleBounds } : undefined,
     vectorField: s.vectorField ? { ...s.vectorField, components: [...s.vectorField.components] } : undefined,
     showStreamlines: s.showStreamlines,
     showEquipotential: s.showEquipotential,
+    showDivergence: s.showDivergence,
+    showCurl: s.showCurl,
     arrowScale: s.arrowScale,
     activePreset: s.activePreset,
     path: s.path ? { ...s.path } : undefined,
@@ -26,6 +31,7 @@ function captureSnapshot(s: AppState): SerializableState {
     fluxField: s.fluxField ? { ...s.fluxField, components: [...s.fluxField.components] } : null,
     showNormals: s.showNormals,
     showFluxArrows: s.showFluxArrows,
+    showSpecialPoints: s.showSpecialPoints,
     canvasColors: s.canvasColors ? { ...s.canvasColors } : undefined,
     animSubdivisions: s.animSubdivisions,
     animSpeed: s.animSpeed,
@@ -45,9 +51,14 @@ function restoreSnapshot(snapshot: SerializableState): Partial<AppState> {
     resolution: snapshot.resolution,
     domainConstraint: snapshot.domainConstraint,
     polarBounds: { ...snapshot.polarBounds },
+    cylindricalBounds: { ...snapshot.cylindricalBounds },
+    sphericalBounds: { ...snapshot.sphericalBounds },
+    cartesianTripleBounds: snapshot.cartesianTripleBounds ? { ...snapshot.cartesianTripleBounds } : undefined,
     vectorField: snapshot.vectorField ? { ...snapshot.vectorField, components: [...snapshot.vectorField.components] as [string, string, string] } : undefined,
     showStreamlines: snapshot.showStreamlines,
     showEquipotential: snapshot.showEquipotential,
+    showDivergence: snapshot.showDivergence,
+    showCurl: snapshot.showCurl,
     arrowScale: snapshot.arrowScale,
     activePreset: snapshot.activePreset,
     path: snapshot.path ? { ...snapshot.path } : undefined,
@@ -56,6 +67,7 @@ function restoreSnapshot(snapshot: SerializableState): Partial<AppState> {
     fluxField: snapshot.fluxField ? { ...snapshot.fluxField, components: [...snapshot.fluxField.components] as [string, string, string] } : null,
     showNormals: snapshot.showNormals,
     showFluxArrows: snapshot.showFluxArrows,
+    showSpecialPoints: snapshot.showSpecialPoints,
     canvasColors: snapshot.canvasColors ? { ...snapshot.canvasColors } : undefined,
     animSubdivisions: snapshot.animSubdivisions,
     animSpeed: snapshot.animSpeed,
@@ -74,15 +86,33 @@ export const useStore = create<AppState>()(
       // ── Integral ──
       integralType: 'double' as IntegralType,
       funcExpr: 'x*x + y*y',
-      bounds: { xMin: -1, xMax: 1, yMin: -1, yMax: 1 },
-      zBounds: { zMin: 0, zMax: 1 },
+      bounds: { xMin: -1000, xMax: 1000, yMin: -1000, yMax: 1000 },
+      zBounds: { zMin: -1000, zMax: 1000 },
       resolution: 50,
       domainConstraint: undefined,
       polarBounds: {
-        rMin: 0, rMax: 2,
+        rMin: 0, rMax: 1000,
         thetaMin: 0, thetaMax: 2 * Math.PI,
         thetaUnit: 'rad' as const,
       },
+      cylindricalBounds: {
+        rMin: '0', rMax: '1000',
+        thetaMin: 0, thetaMax: 2 * Math.PI,
+        zMin: '-1000', zMax: '1000',
+        thetaUnit: 'rad' as const,
+      } as CylindricalBounds,
+      sphericalBounds: {
+        rhoMin: '0', rhoMax: '1000',
+        thetaMin: '0', thetaMax: '2*pi',
+        phiMin: '0', phiMax: 'pi',
+        thetaUnit: 'rad' as const,
+        phiUnit: 'rad' as const,
+      } as SphericalBounds,
+      cartesianTripleBounds: {
+        xMin: '-1000', xMax: '1000',
+        yMin: '-1000', yMax: '1000',
+        zMin: '-1000', zMax: '1000',
+      } as CartesianTripleBounds,
 
       // ── Vector Field ──
       vectorField: {
@@ -92,6 +122,8 @@ export const useStore = create<AppState>()(
       showStreamlines: false,
       streamlineDensity: 10,
       showEquipotential: false,
+      showDivergence: false,
+      showCurl: false,
       arrowScale: 0.8,
       activePreset: null,
 
@@ -106,6 +138,9 @@ export const useStore = create<AppState>()(
       },
       showPathAnimation: false,
       particleProgress: 0,
+      showCurveBall: false,
+      tangentPoint: null,
+      showTangent: false,
 
       // ── Surface Integral ──
       surface: {
@@ -121,6 +156,8 @@ export const useStore = create<AppState>()(
       fluxField: null,
       showNormals: false,
       showFluxArrows: false,
+
+      showSpecialPoints: true,
 
       // ── Animation ──
       animPlaying: false,
@@ -170,6 +207,14 @@ export const useStore = create<AppState>()(
         set({ resolution: Math.max(10, Math.min(200, r)) }),
       setPolarBounds: (pb) =>
         set((s) => ({ polarBounds: { ...s.polarBounds, ...pb } })),
+      setCylindricalBounds: (cb) =>
+        set((s) => ({ cylindricalBounds: { ...s.cylindricalBounds, ...cb } })),
+      setSphericalBounds: (sb) =>
+        set((s) => ({ sphericalBounds: { ...s.sphericalBounds, ...sb } })),
+      setCartesianTripleBounds: (cb) =>
+        set((s) => ({
+          cartesianTripleBounds: { ...s.cartesianTripleBounds!, ...cb },
+        })),
       setAll: (params) => {
         const p = { ...params } as Record<string, unknown>;
         // Map legacy 'type' field from API/client-parser to 'integralType'
@@ -189,14 +234,21 @@ export const useStore = create<AppState>()(
           if (p.arrowScale !== undefined) result.arrowScale = p.arrowScale as number;
           if (p.showStreamlines !== undefined) result.showStreamlines = p.showStreamlines as boolean;
           if (p.showEquipotential !== undefined) result.showEquipotential = p.showEquipotential as boolean;
+          if (p.showDivergence !== undefined) result.showDivergence = p.showDivergence as boolean;
+          if (p.showCurl !== undefined) result.showCurl = p.showCurl as boolean;
           if (p.showNormals !== undefined) result.showNormals = p.showNormals as boolean;
           if (p.showFluxArrows !== undefined) result.showFluxArrows = p.showFluxArrows as boolean;
           if (p.showPathAnimation !== undefined) result.showPathAnimation = p.showPathAnimation as boolean;
+          if (p.showSpecialPoints !== undefined) result.showSpecialPoints = p.showSpecialPoints as boolean;
           if (p.sweepMode !== undefined) result.sweepMode = p.sweepMode as AppState['sweepMode'];
 
           // Nested merges
           if (p.bounds) result.bounds = { ...s.bounds, ...(p.bounds as Partial<Bounds2D>) };
           if (p.zBounds) result.zBounds = { ...s.zBounds, ...(p.zBounds as Partial<ZBounds>) };
+          if (p.polarBounds) result.polarBounds = { ...s.polarBounds, ...(p.polarBounds as Partial<PolarBounds>) };
+          if (p.cylindricalBounds) result.cylindricalBounds = { ...s.cylindricalBounds, ...(p.cylindricalBounds as Partial<CylindricalBounds>) };
+          if (p.sphericalBounds) result.sphericalBounds = { ...s.sphericalBounds, ...(p.sphericalBounds as Partial<SphericalBounds>) };
+          if (p.cartesianTripleBounds) result.cartesianTripleBounds = { ...s.cartesianTripleBounds!, ...(p.cartesianTripleBounds as Partial<CartesianTripleBounds>) };
           if (p.path) result.path = { ...s.path, ...(p.path as Partial<PathDef>) };
           if (p.surface) result.surface = { ...s.surface, ...(p.surface as Partial<SurfaceDef>) };
 
@@ -237,7 +289,11 @@ export const useStore = create<AppState>()(
         set((s) => ({ vectorField: { ...s.vectorField, ...f } })),
       setPath: (p) => set((s) => ({ path: { ...s.path, ...p } })),
       setShowPathAnimation: (v) => set({ showPathAnimation: v }),
+      setShowSpecialPoints: (v) => set({ showSpecialPoints: v }),
       setParticleProgress: (p) => set({ particleProgress: p }),
+      setShowCurveBall: (v) => set({ showCurveBall: v }),
+      setTangentPoint: (p) => set({ tangentPoint: p, showTangent: p !== null }),
+      setShowTangent: (v) => set({ showTangent: v }),
       setSurface: (srf) =>
         set((s) => ({ surface: { ...s.surface, ...srf } })),
       setFluxField: (f) => set({ fluxField: f }),

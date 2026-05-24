@@ -109,6 +109,44 @@ export const PHYSICS_PRESETS: PhysicsPreset[] = [
     description: 'F = (x, y, 0)。径向发散场，散度=2，旋度=0。类比正电荷的2D电场。',
     defaultBounds: { xMin: -3, xMax: 3, yMin: -3, yMax: 3 },
   },
+
+  // ── 旋度/散度教学预设 ──
+  {
+    id: 'pure-div',
+    name: '纯散度场 (Pure Divergence)',
+    label: '纯散度场',
+    category: 'education',
+    vectorField: {
+      components: ['x/(x^2 + y^2 + 0.01)', 'y/(x^2 + y^2 + 0.01)', '0'],
+      domain: '2d',
+    },
+    description: 'F = (x/r², y/r²)。散度 ≈ 2πδ(r) ≠ 0，旋度 = 0。场从原点向外发散，像水源从中心涌出。无旋转，放小风车不转。',
+    defaultBounds: { xMin: -3, xMax: 3, yMin: -3, yMax: 3 },
+  },
+  {
+    id: 'pure-curl',
+    name: '纯旋度场 (Pure Curl)',
+    label: '纯旋度场',
+    category: 'education',
+    vectorField: {
+      components: ['-y/(x^2 + y^2 + 0.01)', 'x/(x^2 + y^2 + 0.01)', '0'],
+      domain: '2d',
+    },
+    description: 'F = (-y/r², x/r²)。旋度 ≈ 2πδ(r) ≠ 0，散度 = 0。场围绕原点旋转，像漩涡一样。无源无汇，但放小风车会转。',
+    defaultBounds: { xMin: -3, xMax: 3, yMin: -3, yMax: 3 },
+  },
+  {
+    id: 'mixed-field',
+    name: '混合场 (Mixed Field)',
+    label: '混合场',
+    category: 'education',
+    vectorField: {
+      components: ['x - y', 'x + y', '0'],
+      domain: '2d',
+    },
+    description: 'F = (x-y, x+y)。散度 = 0，旋度 = 2。场同时具有旋转和剪切特性。对比纯散度场和纯旋度场理解差异。',
+    defaultBounds: { xMin: -3, xMax: 3, yMin: -3, yMax: 3 },
+  },
 ];
 
 export function getPresetById(id: string): PhysicsPreset | undefined {

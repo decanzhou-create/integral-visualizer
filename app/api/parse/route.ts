@@ -12,9 +12,11 @@ const SYSTEM_PROMPT = `You are a mathematical reasoning assistant. Parse Chinese
 Return ONLY a JSON object — no markdown, no code fences, no extra text.
 
 ## MATHJS SYNTAX:
-- Use x^2 for squared, sin(x) for sine, sqrt(x) for sqrt, exp(x) for e^x
+- Use x^2 for squared, sin(x)/cos(x)/tan(x) for trig, sqrt(x) for sqrt, exp(x) for e^x
+- Use log(x) for natural log (ln), log10(x) for base-10 log
 - Use * for multiplication: 2*x NOT 2x
 - Use parentheses: (x-1)^2
+- Available: sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, exp, log, log10, log2, sqrt, abs, pi, e
 
 ## MODE 1: "integral" (double/triple integrals)
 Fields: mode, integralType, funcExpr, bounds, zBounds(if triple), domainConstraint, explanation, displayText
