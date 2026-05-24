@@ -195,7 +195,7 @@ export default function AiChat() {
   return (
     <div className="flex flex-col h-[420px]">
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto space-y-3 pr-1">
+      <div className="flex-1 overflow-y-auto space-y-3 pr-1" aria-live="polite">
         {messages.length === 0 && !streamingContent && (
           <div className="text-center text-stone-500 text-xs py-8">
             <p className="text-3xl mb-2">🤖</p>
