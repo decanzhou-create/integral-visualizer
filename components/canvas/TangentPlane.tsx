@@ -143,12 +143,6 @@ export function TangentPlaneEquations() {
     return Number(v.toFixed(6)).toString();
   };
 
-  const fmtSigned = (v: number): string => {
-    if (Math.abs(v) < 1e-10) return '';
-    const s = fmtNum(v);
-    return v > 0 ? `+ ${s}` : `- ${Math.abs(v).toFixed(6).replace(/0+$/, '').replace(/\.$/, '')}`;
-  };
-
   const fmtTerm = (coeff: number, varName: string): string => {
     if (Math.abs(coeff) < 1e-10) return '';
     const c = Number(Math.abs(coeff).toFixed(6));
@@ -158,7 +152,6 @@ export function TangentPlaneEquations() {
 
   // Build explicit z = ... form
   const explicitA = fmtTerm(fx, 'x');
-  const explicitB = fmtTerm(fy, 'y');
   const explicitSignB = fy >= 0 ? '+' : '-';
   const explicitBPart = Math.abs(fy) < 1e-10 ? '' : ` ${explicitSignB} ${fmtTerm(Math.abs(fy), 'y')}`;
   const explicitSignC = C >= 0 ? '+' : '-';

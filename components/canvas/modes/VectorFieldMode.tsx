@@ -6,6 +6,7 @@ import Streamlines from '../Streamlines';
 import EquipotentialSurfaces from '../EquipotentialSurfaces';
 import DivergenceHeatmap from '../DivergenceHeatmap';
 import CurlField from '../CurlField';
+import FieldParticles from '../FieldParticles';
 
 export default function VectorFieldMode() {
   const showDivergence = useStore((s) => s.showDivergence);
@@ -18,6 +19,7 @@ export default function VectorFieldMode() {
       <VectorFieldArrows />
       <Streamlines />
       <EquipotentialSurfaces />
+      <FieldParticles />
     </>
   );
 }

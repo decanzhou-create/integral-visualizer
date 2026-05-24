@@ -24,6 +24,11 @@ export interface SpecialPointData {
   value: number;
   severity?: number;
 }
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
 export type ColorScheme = 'default' | 'protanopia' | 'deuteranopia' | 'tritanopia';
 
 export interface VectorFieldDef {
@@ -234,11 +239,14 @@ export interface AppState extends IntegralParams, AnimationState {
   showFluxArrows: boolean;
 
   showSpecialPoints: boolean;
+  showCompare: boolean;
+  compareFuncExpr: string;
 
   uiState: UIState;
   bookmarks: Bookmark[];
   history: SerializableState[];
   canvasColors: CanvasColors;
+  chatMessages: ChatMessage[];
 
   setVisualizationMode: (m: VisualizationMode) => void;
   setCoordinateSystem: (c: CoordinateSystem) => void;
@@ -280,6 +288,11 @@ export interface AppState extends IntegralParams, AnimationState {
   clearHistory: () => void;
   setShowSpecialPoints: (v: boolean) => void;
   setCanvasColors: (c: Partial<CanvasColors>) => void;
+  setShowCompare: (v: boolean) => void;
+  setCompareFuncExpr: (expr: string) => void;
+  addChatMessage: (msg: ChatMessage) => void;
+  replaceLastAssistant: (content: string) => void;
+  clearChatMessages: () => void;
 }
 
 export interface ParseAPIResponse {

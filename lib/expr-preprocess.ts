@@ -40,16 +40,12 @@ const COMPACT_FNS = [
   'ln', 'lg',
 ];
 
-const COMPACT_PATTERN = new RegExp(
-  `^(${COMPACT_FNS.join('|')})([a-zA-Z])$`,
-  'i'
-);
-
 export function preprocessExpression(expr: string): string {
   let result = expr;
 
-  // 1. Replace Chinese math terms
-  for (const [cn, math] of Object.entries(CHINESE_FN)) {
+  // 1. Replace Chinese math terms (longer patterns first to avoid partial matches)
+  const sortedChineseFn = Object.entries(CHINESE_FN).sort((a, b) => b[0].length - a[0].length);
+  for (const [cn, math] of sortedChineseFn) {
     result = result.split(cn).join(math);
   }
 

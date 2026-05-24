@@ -15,11 +15,14 @@ import SphericalRiemannPrisms from '../SphericalRiemannPrisms';
 import CurveBall from '../CurveBall';
 import TangentPlane from '../TangentPlane';
 import IntegrationRegion from '../IntegrationRegion';
+import CompareSurface from '../CompareSurface';
 
 export default function IntegralMode() {
   const integralType = useStore((s) => s.integralType);
   const coordinateSystem = useStore((s) => s.coordinateSystem);
   const showSpecialPoints = useStore((s) => s.showSpecialPoints);
+  const showCompare = useStore((s) => s.showCompare);
+  const compareFuncExpr = useStore((s) => s.compareFuncExpr);
 
   if (integralType === 'triple') {
     if (coordinateSystem === 'cylindrical') {
@@ -65,6 +68,7 @@ export default function IntegralMode() {
   return (
     <>
       <IntegralSurface />
+      {showCompare && compareFuncExpr && <CompareSurface />}
       <RiemannPrisms />
       <SweepPlane />
       <CurveBall />

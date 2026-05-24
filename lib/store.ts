@@ -158,6 +158,8 @@ export const useStore = create<AppState>()(
       showFluxArrows: false,
 
       showSpecialPoints: true,
+      showCompare: false,
+      compareFuncExpr: 'x*x + y*y',
 
       // ── Animation ──
       animPlaying: false,
@@ -186,6 +188,9 @@ export const useStore = create<AppState>()(
         axisY: '#5a9e7e',
         axisZ: '#5b8c9e',
       } as CanvasColors,
+
+      // ── Chat ──
+      chatMessages: [],
 
       // ── Actions: Mode ──
       setVisualizationMode: (m) => set({ visualizationMode: m }),
@@ -362,6 +367,25 @@ export const useStore = create<AppState>()(
       // ── Actions: Canvas Colors ──
       setCanvasColors: (c) =>
         set((s) => ({ canvasColors: { ...s.canvasColors, ...c } })),
+
+      setShowCompare: (v) => set({ showCompare: v }),
+      setCompareFuncExpr: (expr) => set({ compareFuncExpr: expr }),
+
+      // ── Actions: Chat ──
+      addChatMessage: (msg) =>
+        set((s) => ({ chatMessages: [...s.chatMessages, msg] })),
+      replaceLastAssistant: (content) =>
+        set((s) => {
+          const msgs = s.chatMessages.slice();
+          const idx = msgs.length - 1;
+          if (idx >= 0 && msgs[idx].role === "assistant") {
+            msgs[idx] = { role: "assistant", content };
+          } else {
+            msgs.push({ role: "assistant", content });
+          }
+          return { chatMessages: msgs };
+        }),
+      clearChatMessages: () => set({ chatMessages: [] }),
     }),
     {
       name: 'integral-visualizer-storage',
@@ -370,6 +394,7 @@ export const useStore = create<AppState>()(
         history: state.history,
         colorScheme: state.colorScheme,
         canvasColors: state.canvasColors,
+        chatMessages: state.chatMessages,
       }),
     }
   )

@@ -1,5 +1,22 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
+
+// Simple in-memory rate limiter (resets on cold start)
+const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
+const RATE_LIMIT_MAX = 10;       // max requests per window
+const RATE_LIMIT_WINDOW_MS = 60000; // 1 minute
+
+function checkRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const entry = rateLimitMap.get(ip);
+  if (!entry || now > entry.resetAt) {
+    rateLimitMap.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= RATE_LIMIT_MAX) return false;
+  entry.count++;
+  return true;
+}
 
 interface ChatMessage {
   role: 'user' | 'assistant' | 'system';
@@ -44,44 +61,49 @@ function buildSystemPrompt(context: ChatContext): string {
   if (context.coordinateSystem) {
     parts.push(`坐标系：${coordLabels[context.coordinateSystem] || context.coordinateSystem}`);
   }
-
   if (context.funcExpr) {
     parts.push(`当前函数表达式：f = ${context.funcExpr}`);
   }
-
   if (context.vectorField && context.vectorField.length === 3) {
     parts.push(`当前向量场：F = [${context.vectorField.join(', ')}]`);
   }
-
   if (context.integralType) {
     parts.push(`积分类型：${context.integralType === 'double' ? '二重积分' : '三重积分'}`);
   }
-
   if (context.path) {
     parts.push(`路径参数：x=${context.path.xExpr}, y=${context.path.yExpr}, z=${context.path.zExpr}`);
   }
-
   if (context.surface) {
     parts.push(`曲面参数：x=${context.surface.xExpr}, y=${context.surface.yExpr}, z=${context.surface.zExpr}`);
   }
-
   if (context.bounds) {
     parts.push(`积分域：${JSON.stringify(context.bounds)}`);
   }
 
   parts.push('');
-  parts.push('根据用户正在查看的内容，提供有针对性的解释和帮助。如果用户问概念性问题（如散度、旋度、通量等），结合他们当前的函数/向量场来举例说明。');
+  parts.push('根据用户正在查看的内容，提供有针对性的解释和帮助。');
 
   return parts.join('\n');
 }
 
 export async function POST(request: NextRequest) {
   try {
+    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+      || request.headers.get('x-real-ip')
+      || '127.0.0.1';
+
+    if (!checkRateLimit(ip)) {
+      return new Response(
+        JSON.stringify({ error: '请求过于频繁，请稍后重试。' }),
+        { status: 429, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) {
-      return NextResponse.json(
-        { error: '未配置 ANTHROPIC_API_KEY，请在 .env.local 中添加' },
-        { status: 500 }
+      return new Response(
+        JSON.stringify({ error: '未配置 ANTHROPIC_API_KEY' }),
+        { status: 500, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
@@ -92,9 +114,9 @@ export async function POST(request: NextRequest) {
     };
 
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
-      return NextResponse.json(
-        { error: '请提供消息列表' },
-        { status: 400 }
+      return new Response(
+        JSON.stringify({ error: '请提供消息列表' }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
@@ -104,8 +126,8 @@ export async function POST(request: NextRequest) {
 
     const anthropic = new Anthropic({ apiKey });
 
-    const response = await anthropic.messages.create({
-      model: 'claude-sonnet-4-6',
+    const stream = anthropic.messages.stream({
+      model: 'claude-sonnet-4-20250514',
       max_tokens: 2000,
       system: systemPrompt,
       messages: messages.map((m) => ({
@@ -114,17 +136,44 @@ export async function POST(request: NextRequest) {
       })),
     });
 
-    const reply = response.content
-      .filter((block) => block.type === 'text')
-      .map((block) => (block as { type: 'text'; text: string }).text)
-      .join('\n') || '抱歉，没有收到回复。';
+    // Create a ReadableStream that yields SSE events
+    const encoder = new TextEncoder();
+    const readable = new ReadableStream({
+      async start(controller) {
+        try {
+          for await (const event of stream) {
+            if (
+              event.type === 'content_block_delta' &&
+              event.delta.type === 'text_delta'
+            ) {
+              const text = event.delta.text;
+              controller.enqueue(encoder.encode(`data: ${JSON.stringify({ text })}\n\n`));
+            }
+          }
+          controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+          controller.close();
+        } catch (err) {
+          console.error('Stream error:', err);
+          controller.enqueue(
+            encoder.encode(`data: ${JSON.stringify({ error: '流式响应中断' })}\n\n`)
+          );
+          controller.close();
+        }
+      },
+    });
 
-    return NextResponse.json({ reply });
+    return new Response(readable, {
+      headers: {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+      },
+    });
   } catch (err) {
     console.error('Chat API error:', err);
-    return NextResponse.json(
-      { error: '服务器内部错误' },
-      { status: 500 }
+    return new Response(
+      JSON.stringify({ error: '服务器内部错误' }),
+      { status: 500, headers: { 'Content-Type': 'application/json' } }
     );
   }
 }

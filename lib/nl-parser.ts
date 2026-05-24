@@ -222,7 +222,10 @@ export function parseNaturalLanguage(text: string): ParseResult {
   }
 
   // === Simple fallback: try to extract numbers and keywords ===
-  const numbers = normalized.match(/-?\d+(?:\.\d+)?/g);
+  // Only match standalone numbers (not x^2 exponents inside expressions)
+  const numbers = normalized.match(/(?:^|[\s\[（(,，×xX])(-?\d+(?:\.\d+)?)(?=[\s\]）),，×xX]|$)/g)
+    ?.map((s) => s.replace(/^[^\d-]+/, ''))
+    .filter((s) => s.length > 0);
   const hasTriple = /(?:三重|体积|∭)/.test(normalized);
 
   if (numbers && numbers.length >= 4 && !hasTriple) {

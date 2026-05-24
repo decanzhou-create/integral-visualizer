@@ -32,8 +32,10 @@ export default function InputForm() {
   const {
     integralType, funcExpr, bounds, resolution,
     coordinateSystem, showSpecialPoints, tangentPoint, showTangent,
+    showCompare, compareFuncExpr,
     setType, setFuncExpr, setBounds, setResolution,
     setCoordinateSystem, setShowSpecialPoints, setTangentPoint,
+    setShowCompare, setCompareFuncExpr,
   } = useStore();
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -301,6 +303,34 @@ export default function InputForm() {
           >
             {showSpecialPoints ? '显示' : '隐藏'}
           </button>
+        </div>
+      )}
+
+      {/* Function comparison (cartesian double only) */}
+      {integralType === 'double' && coordinateSystem === 'cartesian' && (
+        <div className="pt-3 border-t border-slate-800 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-amber-400/80">函数对比</span>
+            <button
+              onClick={() => setShowCompare(!showCompare)}
+              className={`px-3 py-1 rounded-lg text-xs font-medium transition-all ${
+                showCompare
+                  ? 'bg-amber-600 text-white shadow-lg shadow-amber-600/30'
+                  : 'bg-slate-800 text-slate-400 border border-slate-700'
+              }`}
+            >
+              {showCompare ? '开启' : '关闭'}
+            </button>
+          </div>
+          {showCompare && (
+            <input
+              type="text"
+              value={compareFuncExpr}
+              onChange={(e) => setCompareFuncExpr(e.target.value)}
+              placeholder="对比函数，如 x^2 - y^2"
+              className="w-full bg-ink-800 border border-amber-700/40 rounded-lg px-3 py-1.5 text-xs text-amber-200 placeholder:text-stone-600 focus:outline-none focus:border-amber-400/60 transition-colors"
+            />
+          )}
         </div>
       )}
     </div>

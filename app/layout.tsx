@@ -20,6 +20,23 @@ const notoSerif = Noto_Serif_SC({
 export const metadata: Metadata = {
   title: "积分 3D 可视化 | Integral Visualizer",
   description: "高等数学二重/三重积分 3D 交互式可视化学习工具 — 直观理解积分的几何意义",
+  metadataBase: new URL("https://integral-visualizer.vercel.app"),
+  openGraph: {
+    title: "积分 3D 可视化 | Integral Visualizer",
+    description: "高等数学二重/三重积分 3D 交互式可视化学习工具",
+    type: "website",
+    locale: "zh_CN",
+    siteName: "积分 3D 可视化",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "积分 3D 可视化 | Integral Visualizer",
+    description: "高等数学二重/三重积分 3D 交互式可视化学习工具",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function RootLayout({
