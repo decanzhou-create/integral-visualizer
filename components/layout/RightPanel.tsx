@@ -21,8 +21,50 @@ const HistoryList = dynamic(() => import('@/components/ui/HistoryList'), { ssr: 
 const AppearanceSettings = dynamic(() => import('@/components/ui/AppearanceSettings'), { ssr: false });
 const AiChat = dynamic(() => import('@/components/ui/AiChat'), { ssr: false });
 
+function getGradientCSS(scheme: import('@/lib/types').ColorScheme): string {
+  // Sample the color scheme at multiple points for a CSS gradient
+  const stops = [0, 0.2, 0.4, 0.6, 0.8, 1.0];
+  const colors = stops.map((t) => {
+    // Inline color logic matching colors.ts SCHEMES
+    if (scheme === 'protanopia') {
+      const r = Math.round(t * 255);
+      const g = Math.round(t * 0.95 * 255);
+      const b = Math.round((1 - t) * 255);
+      return `rgb(${r},${g},${b})`;
+    }
+    if (scheme === 'deuteranopia') {
+      const r = Math.round(t * 255);
+      const g = Math.round(t * 0.55 * 255);
+      const b = Math.round((1 - t * 0.7) * 255);
+      return `rgb(${r},${g},${b})`;
+    }
+    if (scheme === 'tritanopia') {
+      const r = Math.round((1 - t) * 255);
+      const g = Math.round(t * 255);
+      const b = Math.round(t * 0.9 * 255);
+      return `rgb(${r},${g},${b})`;
+    }
+    // default: HSL blue→red
+    const hue = (1 - t) * 0.66;
+    const sat = 0.85;
+    const light = 0.55;
+    const c = (1 - Math.abs(2 * light - 1)) * sat;
+    const x = c * (1 - Math.abs((hue * 6) % 2 - 1));
+    const m = light - c / 2;
+    let [r, g, b] = [0, 0, 0];
+    if (hue < 1 / 6) { r = c; g = x; b = 0; }
+    else if (hue < 2 / 6) { r = x; g = c; b = 0; }
+    else if (hue < 3 / 6) { r = 0; g = c; b = x; }
+    else if (hue < 4 / 6) { r = 0; g = x; b = c; }
+    else if (hue < 5 / 6) { r = x; g = 0; b = c; }
+    else { r = c; g = 0; b = x; }
+    return `rgb(${Math.round((r + m) * 255)},${Math.round((g + m) * 255)},${Math.round((b + m) * 255)})`;
+  });
+  return `linear-gradient(to right, ${colors.join(', ')})`;
+}
+
 function IntegralStats() {
-  const { funcExpr, bounds, zBounds, resolution, integralType, coordinateSystem, cylindricalBounds, sphericalBounds } = useStore();
+  const { funcExpr, bounds, zBounds, resolution, integralType, coordinateSystem, cylindricalBounds, sphericalBounds, colorScheme } = useStore();
 
   const stats = useMemo(() => {
     const { xMin, xMax, yMin, yMax } = bounds;
@@ -207,7 +249,7 @@ function IntegralStats() {
         <div
           className="h-4 rounded-md"
           style={{
-            background: 'linear-gradient(to right, #2563eb, #06b6d4, #10b981, #facc15, #f97316, #ef4444)',
+            background: getGradientCSS(colorScheme),
           }}
         />
         <div className="flex justify-between text-[10px] text-stone-500 mt-1">

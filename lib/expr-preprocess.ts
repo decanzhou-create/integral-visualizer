@@ -43,6 +43,15 @@ const COMPACT_FNS = [
 export function preprocessExpression(expr: string): string {
   let result = expr;
 
+  // 0a. LaTeX \frac{a}{b} → (a)/(b)
+  result = result.replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '($1)/($2)');
+
+  // 0b. Strip LaTeX grouping braces: ^{expr} → ^(expr), {expr} → (expr)
+  //     Must be done after \frac so its braces are already consumed.
+  result = result.replace(/\^\{([^}]+)\}/g, '^($1)');
+  result = result.replace(/_\{(.+?)\}/g, '_($1)');
+  result = result.replace(/\{([^}]+)\}/g, '($1)');
+
   // 1. Replace Chinese math terms (longer patterns first to avoid partial matches)
   const sortedChineseFn = Object.entries(CHINESE_FN).sort((a, b) => b[0].length - a[0].length);
   for (const [cn, math] of sortedChineseFn) {

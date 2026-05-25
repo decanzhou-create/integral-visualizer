@@ -1,13 +1,28 @@
 import { NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 
-const SYSTEM_PROMPT = `You are a mathematical reasoning assistant. Parse Chinese (or English) natural language descriptions and determine which visualization mode is appropriate.
+const SYSTEM_PROMPT = `You are a mathematical reasoning assistant. Parse Chinese (or English) natural language descriptions and determine which visualization mode and coordinate system are appropriate.
 
 ## 4 MODES:
 1. "integral" — double/triple integrals ∬ f dxdy, volumes, areas
 2. "vector-field" — visualizing vector fields F(x,y,z), arrows, streamlines
 3. "line-integral" — curve/line integrals ∮ F·dr, work, circulation
 4. "surface-integral" — surface integrals ∯ F·n dS, flux through surfaces
+
+## COORDINATE SYSTEMS (for integral mode):
+- "cartesian" — rectangular (x,y) or (x,y,z) — DEFAULT
+- "polar" — polar coordinates (r, θ) for double integrals
+- "cylindrical" — cylindrical coordinates (r, θ, z) for triple integrals
+- "spherical" — spherical coordinates (ρ, θ, φ) for triple integrals
+
+IMPORTANT: Detect coordinate system from these keywords:
+- 极坐标/polar/极坐标系 → "polar"
+- 柱面坐标/柱坐标/cylindrical/柱坐标系 → "cylindrical"
+- 球面坐标/球坐标/spherical/球坐标系/球体/单位球 → "spherical"
+- 直角坐标/笛卡尔/cartesian → "cartesian"
+- If NO coordinate system keyword is detected, use the provided hint or default to "cartesian"
+- For double integrals: only "cartesian" or "polar" are valid
+- For triple integrals: only "cartesian", "cylindrical", or "spherical" are valid
 
 Return ONLY a JSON object — no markdown, no code fences, no extra text.
 
@@ -19,11 +34,12 @@ Return ONLY a JSON object — no markdown, no code fences, no extra text.
 - Available: sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, exp, log, log10, log2, sqrt, abs, pi, e
 
 ## MODE 1: "integral" (double/triple integrals)
-Fields: mode, integralType, funcExpr, bounds, zBounds(if triple), domainConstraint, explanation, displayText
+Fields: mode, integralType, coordinateSystem, funcExpr, bounds, zBounds(if triple), domainConstraint, explanation, displayText
 
 {
   "mode": "integral",
   "integralType": "double" | "triple",
+  "coordinateSystem": "cartesian" | "polar" | "cylindrical" | "spherical",
   "funcExpr": "<mathjs expression>",
   "bounds": { "xMin": number, "xMax": number, "yMin": number, "yMax": number },
   "zBounds": { "zMin": number, "zMax": number } | null,
@@ -36,6 +52,10 @@ Rules for integrals:
 - Tangent plane to z=f(x,y) at (x0,y0,z0): verify f(x0,y0)=z0, compute fx,fy, plane: z=z0+fx*(x-x0)+fy*(y-y0)
 - Volume between surfaces: funcExpr = upper - lower, domain = projection of intersection
 - Non-rectangular domain: set bounds to bounding box, domainConstraint = "1 - ((x-x0)^2 + (y-y0)^2)" for circles
+- If user says "在球面坐标下" / "用极坐标" / "cylindrical coordinates" etc, set coordinateSystem accordingly
+- If user describes a sphere/ball region (球体/单位球/x²+y²+z²≤R²), set coordinateSystem to "spherical"
+- If user describes a cylinder region (柱体/x²+y²≤R²), set coordinateSystem to "cylindrical"
+- If user describes a circular disk region (圆盘/x²+y²≤R²) for double integral, set coordinateSystem to "polar"
 
 ## MODE 2: "vector-field"
 Fields: mode, components, domain, bounds, zBounds, explanation, displayText
@@ -126,9 +146,11 @@ export async function POST(request: Request) {
   }
 
   let text: string;
+  let hint: { mode?: string; coordinateSystem?: string } | undefined;
   try {
     const body = await request.json();
     text = body.text;
+    hint = body.hint;
   } catch {
     return NextResponse.json(
       { success: false, error: '请求格式无效' },
@@ -145,12 +167,23 @@ export async function POST(request: Request) {
 
   const anthropic = new Anthropic({ apiKey });
 
+  // Build user message with optional hint
+  let userMessage = text;
+  if (hint) {
+    const hints: string[] = [];
+    if (hint.mode) hints.push(`Client-side parser detected mode: "${hint.mode}"`);
+    if (hint.coordinateSystem) hints.push(`Client-side parser detected coordinate system: "${hint.coordinateSystem}"`);
+    if (hints.length > 0) {
+      userMessage = `[Hint: ${hints.join('; ')}]\n\nUser input: ${text}`;
+    }
+  }
+
   try {
     const msg = await anthropic.messages.create({
-      model: 'claude-3-5-haiku-latest',
+      model: 'claude-haiku-4-5-20251001',
       max_tokens: 1024,
       system: SYSTEM_PROMPT,
-      messages: [{ role: 'user', content: text }],
+      messages: [{ role: 'user', content: userMessage }],
       thinking: { type: 'disabled' },
     });
 
@@ -188,6 +221,10 @@ export async function POST(request: Request) {
     if (!result.mode && (result.integralType || result.type)) {
       result.mode = 'integral';
     }
+    // Normalize: if no coordinateSystem, use hint or default
+    if (!result.coordinateSystem && hint?.coordinateSystem) {
+      result.coordinateSystem = hint.coordinateSystem;
+    }
 
     // Validate result based on mode
     const mode = result.mode || 'integral';
@@ -215,6 +252,7 @@ export async function POST(request: Request) {
       params: {
         mode: result.mode,
         integralType: result.integralType as 'double' | 'triple' | undefined,
+        coordinateSystem: result.coordinateSystem as 'cartesian' | 'polar' | 'cylindrical' | 'spherical' | undefined,
         funcExpr: result.funcExpr as string | undefined,
         bounds: result.bounds as { xMin: number; xMax: number; yMin: number; yMax: number } | undefined,
         zBounds: result.zBounds as { zMin: number; zMax: number } | null | undefined,

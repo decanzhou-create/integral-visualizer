@@ -261,6 +261,7 @@ export const useStore = create<AppState>()(
 
           // Mode switching
           if (p.mode !== undefined) result.visualizationMode = p.mode as VisualizationMode;
+          if (p.coordinateSystem !== undefined) result.coordinateSystem = p.coordinateSystem as CoordinateSystem;
           if (p.integralType !== undefined) result.integralType = p.integralType as IntegralType;
           if (p.funcExpr !== undefined) result.funcExpr = p.funcExpr as string;
           if (p.resolution !== undefined) result.resolution = Math.max(10, Math.min(200, p.resolution as number));

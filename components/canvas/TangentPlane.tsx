@@ -78,6 +78,11 @@ export default function TangentPlane() {
   const lineStart = pointThree.clone().addScaledVector(normalThree, -normalLength);
   const lineEnd = pointThree.clone().addScaledVector(normalThree, normalLength);
 
+  // Z-axis vertical line from tangent point down to base plane
+  const zLineTop: [number, number, number] = [pointThree.x, pointThree.y, pointThree.z];
+  const zLineBot: [number, number, number] = [pointThree.x, 0, pointThree.z];
+  const zArrowSize = planeSize * 0.06;
+
   return (
     <group>
       {/* Tangent plane */}
@@ -102,6 +107,33 @@ export default function TangentPlane() {
         color="#f59e0b"
         lineWidth={1.5}
       />
+
+      {/* Z-axis vertical drop line (dashed) */}
+      <Line
+        points={[zLineTop, zLineBot]}
+        color="#34d399"
+        lineWidth={0.8}
+        dashed
+        dashSize={0.2}
+        gapSize={0.1}
+      />
+
+      {/* Z-axis base marker (horizontal ring on ground) */}
+      <mesh position={[pointThree.x, 0.02, pointThree.z]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[zArrowSize * 0.6, zArrowSize, 16]} />
+        <meshBasicMaterial
+          color="#34d399"
+          side={THREE.DoubleSide}
+          transparent
+          opacity={0.7}
+        />
+      </mesh>
+
+      {/* Z-axis upward arrow at tangent point */}
+      <mesh position={[pointThree.x, pointThree.y + planeSize * 0.06, pointThree.z]}>
+        <coneGeometry args={[zArrowSize * 0.5, zArrowSize * 1.5, 8, 1]} />
+        <meshBasicMaterial color="#34d399" />
+      </mesh>
 
       {/* Point marker */}
       <mesh position={pointThree}>

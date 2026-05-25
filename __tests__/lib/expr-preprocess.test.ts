@@ -92,6 +92,34 @@ describe('preprocessExpression', () => {
     });
   });
 
+  describe('LaTeX \\frac conversion', () => {
+    it('converts \\frac{2}{3} inside exponent braces', () => {
+      expect(preprocessExpression('(x^2 + y^2)^{\\frac{2}{3}}')).toBe('(x^2 + y^2)^((2)/(3))');
+    });
+
+    it('converts \\frac{1}{2} inside exponent braces', () => {
+      expect(preprocessExpression('x^{\\frac{1}{2}}')).toBe('x^((1)/(2))');
+    });
+
+    it('converts standalone \\frac{a}{b}', () => {
+      expect(preprocessExpression('\\frac{sin(x)}{cos(x)}')).toBe('(sin(x))/(cos(x))');
+    });
+  });
+
+  describe('LaTeX brace stripping', () => {
+    it('strips {} around exponent expression', () => {
+      expect(preprocessExpression('x^{2+3}')).toBe('x^(2+3)');
+    });
+
+    it('strips {} in complex LaTeX exponent', () => {
+      expect(preprocessExpression('e^{-x^2}')).toBe('e^(-x^2)');
+    });
+
+    it('handles general {} grouping', () => {
+      expect(preprocessExpression('{x + y}^2')).toBe('(x + y)^2');
+    });
+  });
+
   describe('no change for valid mathjs', () => {
     it('passes through x^2 + y^2 unchanged', () => {
       expect(preprocessExpression('x^2 + y^2')).toBe('x^2 + y^2');

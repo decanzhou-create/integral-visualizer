@@ -44,7 +44,13 @@ export default function NaturalInput() {
         const res = await fetch('/api/parse', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text }),
+          body: JSON.stringify({
+            text,
+            hint: {
+              mode: clientResult.detectedMode,
+              coordinateSystem: clientResult.detectedCoordinateSystem,
+            },
+          }),
         });
         const data: ParseAPIResponse = await res.json();
 

@@ -177,6 +177,7 @@ export interface IntegralParams {
 export interface NLParams {
   mode?: VisualizationMode;
   integralType?: IntegralType;
+  coordinateSystem?: CoordinateSystem;
   funcExpr?: string;
   bounds?: Partial<Bounds2D>;
   zBounds?: Partial<ZBounds>;

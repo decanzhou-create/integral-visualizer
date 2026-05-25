@@ -1,4 +1,4 @@
-import type { NLParams, VisualizationMode } from './types';
+import type { NLParams, VisualizationMode, CoordinateSystem } from './types';
 import { preprocessExpression } from './expr-preprocess';
 
 // Map Chinese math phrases to math expressions
@@ -37,6 +37,49 @@ const CHINESE_MATH: Record<string, string> = {
   '双曲正切': 'tanh(',
 };
 
+function detectCoordinateSystem(text: string): CoordinateSystem | null {
+  const t = text.toLowerCase();
+
+  const spherical = [
+    /球面坐标/, /球坐标/, /球坐标系/, /spherical/, /球体/, /球壳/, /球面/, /单位球/,
+    /ρ\s*[=＝]/, /rho\s*[=＝]/, /[一-鿿]*球(?:面|体|壳)?(?:坐标|系)?(?:\s*下的?)?(?:\s*(?:三重|体积|积分))/,
+    /(?:用|在|使用|按)\s*球(?:面)?坐标/,
+  ];
+  for (const p of spherical) {
+    if (p.test(t)) return 'spherical';
+  }
+
+  const cylindrical = [
+    /柱面坐标/, /柱坐标/, /柱坐标系/, /cylindrical/,
+    /(?:用|在|使用|按)\s*柱(?:面)?坐标/,
+    /柱面(?!(?:积分|坐标)).*(?:积分|计算)/,
+  ];
+  for (const p of cylindrical) {
+    if (p.test(t)) return 'cylindrical';
+  }
+
+  const polar = [
+    /极坐标/, /极坐标系/, /polar/,
+    /(?:用|在|使用|按)\s*极坐标/,
+    /极坐标(?:系)?\s*(?:下|中|里)?/,
+    /[一-鿿]*圆盘.*(?:积分|面积)/,
+    /(?:圆域|扇形|圆形区域).*(?:积分|二重)/,
+  ];
+  for (const p of polar) {
+    if (p.test(t)) return 'polar';
+  }
+
+  const cartesian = [
+    /直角坐标/, /笛卡尔/, /cartesian/,
+    /(?:用|在|使用|按)\s*(?:直角|笛卡尔)坐标/,
+  ];
+  for (const p of cartesian) {
+    if (p.test(t)) return 'cartesian';
+  }
+
+  return null;
+}
+
 function chineseToMath(text: string): string {
   let result = text;
 
@@ -62,6 +105,7 @@ export interface ParseResult {
   success: boolean;
   params?: NLParams;
   detectedMode?: VisualizationMode;
+  detectedCoordinateSystem?: CoordinateSystem;
   error?: string;
   displayText?: string;
   needsApi?: boolean;
@@ -69,6 +113,7 @@ export interface ParseResult {
 
 export function parseNaturalLanguage(text: string): ParseResult {
   const normalized = text.trim();
+  const detectedCS = detectCoordinateSystem(normalized);
 
   // ── Mode detection: Vector Field ──
   const vectorFieldPatterns = [
@@ -84,6 +129,7 @@ export function parseNaturalLanguage(text: string): ParseResult {
         success: false,
         needsApi: true,
         detectedMode: 'vector-field',
+        detectedCoordinateSystem: detectedCS ?? undefined,
         error: '检测到向量场描述，需要 AI 解析...',
       };
     }
@@ -104,6 +150,7 @@ export function parseNaturalLanguage(text: string): ParseResult {
         success: false,
         needsApi: true,
         detectedMode: 'line-integral',
+        detectedCoordinateSystem: detectedCS ?? undefined,
         error: '检测到曲线积分描述，需要 AI 解析...',
       };
     }
@@ -127,6 +174,7 @@ export function parseNaturalLanguage(text: string): ParseResult {
         success: false,
         needsApi: true,
         detectedMode: 'surface-integral',
+        detectedCoordinateSystem: detectedCS ?? undefined,
         error: '检测到曲面积分描述，需要 AI 解析...',
       };
     }
@@ -162,7 +210,9 @@ export function parseNaturalLanguage(text: string): ParseResult {
           integralType: 'double',
           funcExpr,
           bounds: { xMin, xMax, yMin, yMax },
+          ...(detectedCS ? { coordinateSystem: detectedCS } : {}),
         },
+        detectedCoordinateSystem: detectedCS ?? undefined,
         displayText: `∬ ${funcExpr} dx dy, D: [${xMin},${xMax}]×[${yMin},${yMax}]`,
       };
     }
@@ -189,7 +239,9 @@ export function parseNaturalLanguage(text: string): ParseResult {
           funcExpr,
           bounds: { xMin, xMax, yMin, yMax },
           zBounds: { zMin, zMax },
+          ...(detectedCS ? { coordinateSystem: detectedCS } : {}),
         },
+        detectedCoordinateSystem: detectedCS ?? undefined,
         displayText: `∭ ${funcExpr} dx dy dz, Ω: [${xMin},${xMax}]×[${yMin},${yMax}]×[${zMin},${zMax}]`,
       };
     }
@@ -200,25 +252,25 @@ export function parseNaturalLanguage(text: string): ParseResult {
   // Pattern: "曲面Z=...上一点M(...)处的切平面与曲面Z=...围成的空间区域"
   const tangentPlaneRegion = /曲面\s*[Zz]\s*[=＝].+上一点\s*[Mm]?\s*[（(]?\s*[-?\d.]+\s*[,，]\s*[-?\d.]+\s*[,，]\s*[-?\d.]+\s*[）)]?\s*处.+切平面.+曲面\s*[Zz]\s*[=＝].+(?:围成|所围|组成)/i;
   if (tangentPlaneRegion.test(normalized)) {
-    return { success: false, needsApi: true, error: '检测到切平面与曲面围成区域问题，需要 AI 进行数学推理...' };
+    return { success: false, needsApi: true, detectedCoordinateSystem: detectedCS ?? undefined, error: '检测到切平面与曲面围成区域问题，需要 AI 进行数学推理...' };
   }
 
   // Pattern: "曲面...与曲面...围成/所围的空间区域" (volume between two surfaces)
   const twoSurfaceRegion = /(?:曲面|抛物面|平面|柱面)\s*[Zz]?\s*[=＝].+(?:与|和)\s*(?:曲面|抛物面|平面|柱面)\s*[Zz]?\s*[=＝].+(?:围成|所围|组成|围成).*(?:区域|空间|体积)/i;
   if (twoSurfaceRegion.test(normalized)) {
-    return { success: false, needsApi: true, error: '检测到两曲面围成区域问题，需要 AI 进行数学推理...' };
+    return { success: false, needsApi: true, detectedCoordinateSystem: detectedCS ?? undefined, error: '检测到两曲面围成区域问题，需要 AI 进行数学推理...' };
   }
 
   // Pattern: "切平面" appearing with coordinate numbers (tangent plane problem)
   const hasTangentPlane = /切平面/.test(normalized) && /[（(]?\s*-?\d+(?:\.\d+)?\s*[,，]\s*-?\d+(?:\.\d+)?\s*[,，]\s*-?\d+(?:\.\d+)?\s*[）)]?/.test(normalized);
   if (hasTangentPlane) {
-    return { success: false, needsApi: true, error: '检测到切平面问题，需要 AI 进行数学推理...' };
+    return { success: false, needsApi: true, detectedCoordinateSystem: detectedCS ?? undefined, error: '检测到切平面问题，需要 AI 进行数学推理...' };
   }
 
   // Pattern: "体积" with "求" and complex description (not just a box)
   const complexVolume = /求.+体积/.test(normalized) && /(?:曲面|抛物面|圆柱|球|锥|旋|交|围)/.test(normalized);
   if (complexVolume) {
-    return { success: false, needsApi: true, error: '检测到复杂体积计算问题，需要 AI 进行数学推理...' };
+    return { success: false, needsApi: true, detectedCoordinateSystem: detectedCS ?? undefined, error: '检测到复杂体积计算问题，需要 AI 进行数学推理...' };
   }
 
   // === Simple fallback: try to extract numbers and keywords ===
@@ -252,7 +304,9 @@ export function parseNaturalLanguage(text: string): ParseResult {
           funcExpr: funcExpr === 'x^2 + y^2' ? '1' : funcExpr,
           bounds: { xMin, xMax, yMin, yMax },
           zBounds: { zMin, zMax },
+          ...(detectedCS ? { coordinateSystem: detectedCS } : {}),
         },
+        detectedCoordinateSystem: detectedCS ?? undefined,
         displayText: `∭ ${funcExpr} dx dy dz, Ω: [${xMin},${xMax}]×[${yMin},${yMax}]×[${zMin},${zMax}]`,
       };
     }
@@ -263,7 +317,9 @@ export function parseNaturalLanguage(text: string): ParseResult {
         integralType: 'double',
         funcExpr,
         bounds: { xMin, xMax, yMin, yMax },
+        ...(detectedCS ? { coordinateSystem: detectedCS } : {}),
       },
+      detectedCoordinateSystem: detectedCS ?? undefined,
       displayText: `∬ ${funcExpr} dx dy, D: [${xMin},${xMax}]×[${yMin},${yMax}]`,
     };
   }
