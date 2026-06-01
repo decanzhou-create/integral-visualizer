@@ -1,0 +1,24 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit;Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd /c/Users/周得粲/Desktop/AI们/integral-visualizer && npx tsc --noEmit"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit;Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd /c/Users/周得粲/Desktop/AI们/integral-visualizer && npx vitest run --changed"
+          }
+        ]
+      }
+    ]
+  }
+}
