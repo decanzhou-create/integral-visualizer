@@ -69,7 +69,7 @@ function createCylindricalWedge(
 export default function CylindricalRiemannPrisms() {
   const {
     funcExpr, cylindricalBounds, animPlaying, animStep, animSubdivisions, animSpeed,
-    selectedPrism, colorScheme,
+    selectedPrism, colorScheme, colorVersion,
     setAnimStep, setAnimPlaying, setSelectedPrism,
   } = useStore();
 
@@ -130,7 +130,7 @@ export default function CylindricalRiemannPrisms() {
     }
 
     return { wedges: allWedges };
-  }, [funcExpr, cylindricalBounds, renderN, colorScheme]);
+  }, [funcExpr, cylindricalBounds, renderN, colorScheme, colorVersion]);
 
   useFrame((_, delta) => {
     if (!animPlaying) return;

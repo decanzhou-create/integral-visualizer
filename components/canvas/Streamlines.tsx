@@ -13,6 +13,7 @@ export default function Streamlines() {
   const show = useStore((s) => s.showStreamlines);
   const density = useStore((s) => s.streamlineDensity);
   const colorScheme = useStore((s) => s.colorScheme);
+  const colorVersion = useStore((s) => s.colorVersion);
 
   const lines = useMemo(() => {
     if (!show) return [];
@@ -58,7 +59,7 @@ export default function Streamlines() {
     }
 
     return result;
-  }, [show, vectorField, bounds, zBounds, density, colorScheme]);
+  }, [show, vectorField, bounds, zBounds, density, colorScheme, colorVersion]);
 
   if (!show || lines.length === 0) return null;
 

@@ -84,6 +84,7 @@ export const useStore = create<AppState>()(
       visualizationMode: 'integral' as VisualizationMode,
       coordinateSystem: 'cartesian' as CoordinateSystem,
       colorScheme: 'default' as ColorScheme,
+      colorVersion: 0,
 
       // ── Integral ──
       integralType: 'double' as IntegralType,
@@ -189,6 +190,7 @@ export const useStore = create<AppState>()(
         axisX: '#c4554d',
         axisY: '#5a9e7e',
         axisZ: '#5b8c9e',
+        surfaceColor: undefined,
       } as CanvasColors,
 
       // ── Chat ──
@@ -205,7 +207,17 @@ export const useStore = create<AppState>()(
           coordinateSystem: c,
           history: [captureSnapshot(s), ...s.history].slice(0, 20),
         })),
-      setColorScheme: (c) => set({ colorScheme: c }),
+      setColorScheme: (c) =>
+        set((s) => ({
+          colorScheme: c,
+          colorVersion: s.colorVersion + 1,
+          canvasColors: {
+            ...s.canvasColors,
+            ...(c === 'warm-paper'
+              ? { background: '#fef4ee', grid: '#b5c1a7', axisX: '#c0a090', axisY: '#8a9e7c', axisZ: '#9a8a9c', surfaceColor: '#8fa87a' }
+              : { background: '#0f0f24', grid: '#d4ccbe', axisX: '#c4554d', axisY: '#5a9e7e', axisZ: '#5b8c9e', surfaceColor: undefined }),
+          },
+        })),
 
       // ── Actions: Integral ──
       setType: (t) =>
@@ -397,7 +409,7 @@ export const useStore = create<AppState>()(
 
       // ── Actions: Canvas Colors ──
       setCanvasColors: (c) =>
-        set((s) => ({ canvasColors: { ...s.canvasColors, ...c } })),
+        set((s) => ({ canvasColors: { ...s.canvasColors, ...c }, colorVersion: s.colorVersion + 1 })),
 
       setShowCompare: (v) => set({ showCompare: v }),
       setCompareFuncExpr: (expr) => set({ compareFuncExpr: expr }),

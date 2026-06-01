@@ -44,6 +44,9 @@ function getGradientCSS(scheme: import('@/lib/types').ColorScheme): string {
       const b = Math.round(t * 0.9 * 255);
       return `rgb(${r},${g},${b})`;
     }
+    if (scheme === 'warm-paper') {
+      return '#8fa87a';
+    }
     // default: HSL blue→red
     const hue = (1 - t) * 0.66;
     const sat = 0.85;

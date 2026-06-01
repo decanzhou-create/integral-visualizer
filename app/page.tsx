@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, Suspense } from 'react';
+import { useState, Suspense, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import LeftPanel from '@/components/layout/LeftPanel';
 import CenterCanvas from '@/components/layout/CenterCanvas';
@@ -17,6 +17,12 @@ export default function Home() {
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>(null);
   const leftOpen = useStore((s) => s.uiState.leftPanelOpen);
   const rightOpen = useStore((s) => s.uiState.rightPanelOpen);
+  const colorScheme = useStore((s) => s.colorScheme);
+
+  // Apply color scheme as data-theme on <html>
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', colorScheme);
+  }, [colorScheme]);
 
   const handleToggle = (panel: 'left' | 'right') => {
     setMobilePanel((prev) => (prev === panel ? null : panel));

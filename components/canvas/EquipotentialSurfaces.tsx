@@ -69,6 +69,7 @@ export default function EquipotentialSurfaces() {
   const bounds = useStore((s) => s.bounds);
   const show = useStore((s) => s.showEquipotential);
   const colorScheme = useStore((s) => s.colorScheme);
+  const colorVersion = useStore((s) => s.colorVersion);
 
   const levelLines = useMemo(() => {
     if (!show) return [];
@@ -111,7 +112,7 @@ export default function EquipotentialSurfaces() {
     }
 
     return levels;
-  }, [show, vectorField, bounds, colorScheme]);
+  }, [show, vectorField, bounds, colorScheme, colorVersion]);
 
   if (!show || levelLines.length === 0) return null;
 

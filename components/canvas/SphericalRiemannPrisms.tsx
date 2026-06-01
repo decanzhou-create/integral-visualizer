@@ -77,7 +77,7 @@ function createSphericalSegment(
 export default function SphericalRiemannPrisms() {
   const {
     funcExpr, sphericalBounds, animPlaying, animStep, animSubdivisions, animSpeed,
-    selectedPrism, colorScheme,
+    selectedPrism, colorScheme, colorVersion,
     setAnimStep, setAnimPlaying, setSelectedPrism,
   } = useStore();
 
@@ -138,7 +138,7 @@ export default function SphericalRiemannPrisms() {
     }
 
     return { segments: allSegs };
-  }, [funcExpr, sphericalBounds, renderN, colorScheme]);
+  }, [funcExpr, sphericalBounds, renderN, colorScheme, colorVersion]);
 
   useFrame((_, delta) => {
     if (!animPlaying) return;

@@ -4,6 +4,33 @@ import type { ColorScheme } from './types';
 
 type ColorFn = (t: number) => [number, number, number];
 
+// Global override for warm-paper surface color
+let _customSurfaceColor: string | undefined;
+
+export function setCustomSurfaceColor(color: string | undefined) {
+  _customSurfaceColor = color;
+}
+
+// Auto-sync from store (lazy init)
+let _subscribed = false;
+function ensureSubscribed() {
+  if (_subscribed || typeof window === 'undefined') return;
+  _subscribed = true;
+  // Read initial value
+  const initial = useStore.getState().canvasColors?.surfaceColor;
+  if (initial) _customSurfaceColor = initial;
+  // Track last seen values to detect changes
+  let lastColor = _customSurfaceColor;
+  // Subscribe to all changes, update if surfaceColor changed
+  useStore.subscribe((state) => {
+    const sc = (state as any).canvasColors?.surfaceColor as string | undefined;
+    if (sc !== lastColor) {
+      lastColor = sc;
+      _customSurfaceColor = sc;
+    }
+  });
+}
+
 const SCHEMES: Record<ColorScheme, ColorFn> = {
   default: (t) => {
     const hue = (1 - Math.max(0, Math.min(1, t))) * 0.66;
@@ -40,6 +67,16 @@ const SCHEMES: Record<ColorScheme, ColorFn> = {
     const g = c;
     const b = c * 0.9;
     return [r, g, b];
+  },
+
+  // Warm paper: mung bean green (customizable)
+  'warm-paper': (_t) => {
+    ensureSubscribed();
+    if (_customSurfaceColor) {
+      const c = new THREE.Color(_customSurfaceColor);
+      return [c.r, c.g, c.b];
+    }
+    return [0.561, 0.659, 0.478];
   },
 };
 

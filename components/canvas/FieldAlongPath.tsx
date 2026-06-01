@@ -13,6 +13,7 @@ export default function FieldAlongPath() {
   const path = useStore((s) => s.path);
   const vectorField = useStore((s) => s.vectorField);
   const colorScheme = useStore((s) => s.colorScheme);
+  const colorVersion = useStore((s) => s.colorVersion);
 
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const arrowGeo = useMemo(() => {
@@ -55,7 +56,7 @@ export default function FieldAlongPath() {
     }
 
     return { count: fieldValues.length, matrices: new Float32Array(mats), colors: new Float32Array(cols) };
-  }, [path, vectorField.components, colorScheme]);
+  }, [path, vectorField.components, colorScheme, colorVersion]);
 
   useEffect(() => {
     if (!meshRef.current || count === 0) return;

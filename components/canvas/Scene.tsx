@@ -1,12 +1,13 @@
 'use client';
 
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import CoordinateSystem from './CoordinateSystem';
 import GridPlane from './GridPlane';
 import { useStore } from '@/lib/store';
-import { useMemo, Suspense } from 'react';
+import { useMemo, Suspense, useEffect } from 'react';
 import dynamic from 'next/dynamic';
+import * as THREE from 'three';
 import type { VisualizationMode } from '@/lib/types';
 
 const IntegralMode = dynamic(() => import('./modes/IntegralMode'), { ssr: false });
@@ -20,6 +21,17 @@ const MODE_COMPONENTS: Record<VisualizationMode, React.ComponentType> = {
   'line-integral': LineIntegralMode,
   'surface-integral': SurfaceIntegralMode,
 };
+
+function SceneBackground() {
+  const bgColor = useStore((s) => s.canvasColors.background);
+  const { scene } = useThree();
+
+  useEffect(() => {
+    scene.background = new THREE.Color(bgColor);
+  }, [bgColor, scene]);
+
+  return null;
+}
 
 function SceneContent() {
   const bounds = useStore((s) => s.bounds);
@@ -54,6 +66,7 @@ function SceneContent() {
 
   return (
     <>
+      <SceneBackground />
       <fog attach="fog" args={[bgColor, axisSize * 0.8, axisSize * 2.5]} />
       <ambientLight intensity={0.55} />
       <directionalLight position={[5, 8, 5]} intensity={1.0} castShadow />

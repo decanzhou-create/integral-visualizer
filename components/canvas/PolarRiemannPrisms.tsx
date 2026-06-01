@@ -71,7 +71,7 @@ function createWedgeGeometry(
 export default function PolarRiemannPrisms() {
   const {
     funcExpr, polarBounds, animPlaying, animStep, animSubdivisions, animSpeed,
-    selectedPrism, colorScheme,
+    selectedPrism, colorScheme, colorVersion,
     setAnimStep, setAnimPlaying, setSelectedPrism,
   } = useStore();
 
@@ -114,7 +114,7 @@ export default function PolarRiemannPrisms() {
     }
 
     return { wedges: allWedges };
-  }, [funcExpr, polarBounds, renderN, colorScheme]);
+  }, [funcExpr, polarBounds, renderN, colorScheme, colorVersion]);
 
   // Animation
   useFrame((_, delta) => {

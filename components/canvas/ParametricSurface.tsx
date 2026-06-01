@@ -9,6 +9,7 @@ import { colorForScheme } from '@/lib/colors';
 export default function ParametricSurface() {
   const surface = useStore((s) => s.surface);
   const colorScheme = useStore((s) => s.colorScheme);
+  const colorVersion = useStore((s) => s.colorVersion);
 
   const { surfaceGeo, edgeVerts } = useMemo(() => {
     const { points } = sampleParametricSurface(surface);
@@ -66,7 +67,7 @@ export default function ParametricSurface() {
     }
 
     return { surfaceGeo, edgeVerts: new Float32Array(edgeArr) };
-  }, [surface, colorScheme]);
+  }, [surface, colorScheme, colorVersion]);
 
   // Wireframe line indices: horizontal + vertical lines
   const wireIndices = useMemo(() => {

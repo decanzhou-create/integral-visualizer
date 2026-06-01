@@ -8,7 +8,7 @@ import { samplePolarSurface, getPolarZRange, getThetaRange } from '@/lib/polar-u
 import { colorForScheme } from '@/lib/colors';
 
 export default function IntegralSurface() {
-  const { funcExpr, bounds, resolution, colorScheme, coordinateSystem, polarBounds } = useStore();
+  const { funcExpr, bounds, resolution, colorScheme, coordinateSystem, polarBounds, colorVersion } = useStore();
 
   const { surfaceGeo, edgeLines, wallsGeo, bottomGeo, domainBorder } =
     useMemo(() => {
@@ -247,7 +247,7 @@ export default function IntegralSurface() {
       ]);
 
       return { surfaceGeo, edgeLines: edgeVerts, wallsGeo, bottomGeo, domainBorder };
-    }, [funcExpr, bounds, resolution, colorScheme, coordinateSystem, polarBounds]);
+    }, [funcExpr, bounds, resolution, colorScheme, coordinateSystem, polarBounds, colorVersion]);
 
   return (
     <group>

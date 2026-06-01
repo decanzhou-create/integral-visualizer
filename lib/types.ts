@@ -29,7 +29,7 @@ export interface ChatMessage {
   content: string;
 }
 
-export type ColorScheme = 'default' | 'protanopia' | 'deuteranopia' | 'tritanopia';
+export type ColorScheme = 'default' | 'protanopia' | 'deuteranopia' | 'tritanopia' | 'warm-paper';
 
 export interface VectorFieldDef {
   components: [string, string, string];
@@ -80,6 +80,7 @@ export interface CanvasColors {
   axisX: string;
   axisY: string;
   axisZ: string;
+  surfaceColor?: string;
 }
 
 export interface SerializableState {
@@ -217,6 +218,7 @@ export interface AppState extends IntegralParams, AnimationState {
   visualizationMode: VisualizationMode;
   coordinateSystem: CoordinateSystem;
   colorScheme: ColorScheme;
+  colorVersion: number;
 
   vectorField: VectorFieldDef;
   showStreamlines: boolean;

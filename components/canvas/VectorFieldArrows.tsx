@@ -14,6 +14,7 @@ export default function VectorFieldArrows() {
   const zBounds = useStore((s) => s.zBounds);
   const arrowScale = useStore((s) => s.arrowScale);
   const colorScheme = useStore((s) => s.colorScheme);
+  const colorVersion = useStore((s) => s.colorVersion);
   const instancedRef = useRef<THREE.InstancedMesh>(null);
 
   const { arrowGeo, sample } = useMemo(() => {
@@ -80,7 +81,7 @@ export default function VectorFieldArrows() {
     mesh.count = sample.count;
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [sample, arrowScale, colorScheme]);
+  }, [sample, arrowScale, colorScheme, colorVersion]);
 
   if (sample.count === 0) return null;
 

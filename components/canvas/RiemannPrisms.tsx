@@ -10,7 +10,7 @@ import { colorForScheme } from '@/lib/colors';
 export default function RiemannPrisms() {
   const {
     funcExpr, bounds, animPlaying, animStep, animSubdivisions, animSpeed,
-    selectedPrism, domainConstraint, colorScheme,
+    selectedPrism, domainConstraint, colorScheme, colorVersion,
     setAnimStep, setAnimPlaying, setSelectedPrism,
   } = useStore();
 
@@ -84,7 +84,7 @@ export default function RiemannPrisms() {
     }
 
     return { prisms: allPrisms, instancedData };
-  }, [funcExpr, bounds, renderN, domainConstraint, colorScheme]);
+  }, [funcExpr, bounds, renderN, domainConstraint, colorScheme, colorVersion]);
 
   // Build instanced mesh
   const instancedMeshRef = useRef<THREE.InstancedMesh>(null);

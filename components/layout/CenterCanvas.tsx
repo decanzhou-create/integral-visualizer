@@ -6,7 +6,7 @@ import ModeTabs from '@/components/ui/ModeTabs';
 const Scene = dynamic(() => import('@/components/canvas/Scene'), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-full flex items-center justify-center bg-[#0f0f24]">
+    <div className="w-full h-full flex items-center justify-center" style={{ background: 'var(--ink-deep)' }}>
       <div className="text-brass/40 animate-pulse text-sm">
         ⏳ 加载 3D 引擎...
       </div>
