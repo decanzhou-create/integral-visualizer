@@ -93,7 +93,7 @@ export default function Home() {
 
         {/* Mobile: single column */}
         <div className="lg:hidden h-full">
-          <section className="h-full min-h-0">
+          <section className="h-full min-h-0 relative">
             <CenterCanvas />
           </section>
         </div>
