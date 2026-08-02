@@ -37,6 +37,16 @@ const CHINESE_MATH: Record<string, string> = {
   '双曲正切': 'tanh(',
 };
 
+const DOMAIN_PHRASES: Record<string, string> = {
+  '单位圆内部': '1 - x^2 - y^2',
+  '单位圆': '1 - x^2 - y^2',
+  '单位圆盘': '1 - x^2 - y^2',
+  '圆盘': '1 - x^2 - y^2',
+  '圆形': '1 - x^2 - y^2',
+  '环形': '(4 - x^2 - y^2) * (x^2 + y^2 - 1)',
+  '椭圆': '1 - (x/2)^2 - (y/1.5)^2',
+};
+
 function detectCoordinateSystem(text: string): CoordinateSystem | null {
   const t = text.toLowerCase();
 
@@ -192,6 +202,28 @@ export function parseNaturalLanguage(text: string): ParseResult {
     /(?:三重|三重积分)\s*[:：]?\s*([^(（]+)\s*(?:区域|范围|空间)\s*(?:[为是])?\s*[\[（(]?\s*(-?[\d.]+)\s*[,，]\s*(-?[\d.]+)\s*[\]）)]?\s*[×xX,，]\s*[\[（(]?\s*(-?[\d.]+)\s*[,，]\s*(-?[\d.]+)\s*[\]）)]?\s*[×xX,，]\s*[\[（(]?\s*(-?[\d.]+)\s*[,，]\s*(-?[\d.]+)\s*[\]）)]?/i,
   ];
 
+  // === Domain Constraint Detection ===
+  // (Hoisted before pattern matching because it's referenced in pattern returns below)
+  const detectedDomainConstraint: string | undefined = (() => {
+    const domainMatch = normalized.match(
+      /(?:在|区域|域|范围|约束)\s*(?:内|上|中|里)?\s*[:：]?\s*(.+?)\s*(?:<=|≤|<|<)\s*(?:0|\d+(?:\.\d+)?)?\s*(?:区域|内|上)?/i
+    );
+    // Check Chinese phrase mapping first
+    for (const [phrase, expr] of Object.entries(DOMAIN_PHRASES)) {
+      if (normalized.includes(phrase)) {
+        return expr;
+      }
+    }
+    // Try to extract expression like "x^2 + y^2 <= 4"
+    if (domainMatch) {
+      const extracted = domainMatch[1].trim();
+      const mathExpr = preprocessExpression(chineseToMath(extracted));
+      // Basic sanity: must contain x or y
+      if (/[xy]/.test(mathExpr)) return mathExpr;
+    }
+    return undefined;
+  })();
+
   // Try double integral patterns
   for (const pattern of doublePatterns) {
     const match = normalized.match(pattern);
@@ -210,6 +242,7 @@ export function parseNaturalLanguage(text: string): ParseResult {
           integralType: 'double',
           funcExpr,
           bounds: { xMin, xMax, yMin, yMax },
+          ...(detectedDomainConstraint ? { domainConstraint: detectedDomainConstraint } : {}),
           ...(detectedCS ? { coordinateSystem: detectedCS } : {}),
         },
         detectedCoordinateSystem: detectedCS ?? undefined,
@@ -317,6 +350,7 @@ export function parseNaturalLanguage(text: string): ParseResult {
         integralType: 'double',
         funcExpr,
         bounds: { xMin, xMax, yMin, yMax },
+        ...(detectedDomainConstraint ? { domainConstraint: detectedDomainConstraint } : {}),
         ...(detectedCS ? { coordinateSystem: detectedCS } : {}),
       },
       detectedCoordinateSystem: detectedCS ?? undefined,

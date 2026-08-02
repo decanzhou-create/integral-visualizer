@@ -16,6 +16,7 @@ import CurveBall from '../CurveBall';
 import TangentPlane from '../TangentPlane';
 import IntegrationRegion from '../IntegrationRegion';
 import CompareSurface from '../CompareSurface';
+import DomainRegion from '../DomainRegion';
 
 export default function IntegralMode() {
   const integralType = useStore((s) => s.integralType);
@@ -48,6 +49,7 @@ export default function IntegralMode() {
     return (
       <>
         <IntegrationRegion />
+        <DomainRegion />
         <TripleVolume />
       </>
     );
@@ -57,6 +59,7 @@ export default function IntegralMode() {
     return (
       <>
         <IntegralSurface />
+        <DomainRegion />
         <PolarGrid />
         <PolarRiemannPrisms />
         <SweepPlane />
@@ -68,6 +71,7 @@ export default function IntegralMode() {
   return (
     <>
       <IntegralSurface />
+      <DomainRegion />
       {showCompare && compareFuncExpr && <CompareSurface />}
       <RiemannPrisms />
       <SweepPlane />

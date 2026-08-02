@@ -51,7 +51,9 @@ Fields: mode, integralType, coordinateSystem, funcExpr, bounds, zBounds(if tripl
 Rules for integrals:
 - Tangent plane to z=f(x,y) at (x0,y0,z0): verify f(x0,y0)=z0, compute fx,fy, plane: z=z0+fx*(x-x0)+fy*(y-y0)
 - Volume between surfaces: funcExpr = upper - lower, domain = projection of intersection
-- Non-rectangular domain: set bounds to bounding box, domainConstraint = "1 - ((x-x0)^2 + (y-y0)^2)" for circles
+- Non-rectangular domain: set bounds to bounding box, domainConstraint = "R^2 - (x-x0)^2 - (y-y0)^2" for circular regions
+- Chinese domain descriptions: "单位圆内部"→"1 - x^2 - y^2", "圆盘"→"R^2 - x^2 - y^2", "环形"→"(R^2 - x^2 - y^2)*(x^2 + y^2 - r^2)", "椭圆"→"1 - (x/a)^2 - (y/b)^2"
+- The constraint evaluates >=0 inside the valid domain, <0 outside
 - If user says "在球面坐标下" / "用极坐标" / "cylindrical coordinates" etc, set coordinateSystem accordingly
 - If user describes a sphere/ball region (球体/单位球/x²+y²+z²≤R²), set coordinateSystem to "spherical"
 - If user describes a cylinder region (柱体/x²+y²≤R²), set coordinateSystem to "cylindrical"
@@ -165,7 +167,10 @@ export async function POST(request: Request) {
     );
   }
 
-  const anthropic = new Anthropic({ apiKey });
+  const anthropic = new Anthropic({
+    apiKey,
+    baseURL: process.env.ANTHROPIC_BASE_URL || undefined,
+  });
 
   // Build user message with optional hint
   let userMessage = text;
@@ -180,7 +185,7 @@ export async function POST(request: Request) {
 
   try {
     const msg = await anthropic.messages.create({
-      model: 'claude-haiku-4-5-20251001',
+      model: process.env.ANTHROPIC_PARSE_MODEL || 'claude-haiku-4-5-20251001',
       max_tokens: 1024,
       system: SYSTEM_PROMPT,
       messages: [{ role: 'user', content: userMessage }],

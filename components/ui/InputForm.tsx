@@ -28,6 +28,73 @@ const QUICK_BUTTONS = [
   { label: 'π', template: 'pi', cursor: 2 },
 ];
 
+const DOMAIN_PRESETS: { id: string; label: string; constraint: string | undefined; bounds?: Record<string, number> }[] = [
+  { id: 'none', label: '无', constraint: undefined },
+  { id: 'circle', label: '圆形 r=2', constraint: '4 - x^2 - y^2', bounds: { xMin: -2.5, xMax: 2.5, yMin: -2.5, yMax: 2.5 } },
+  { id: 'annulus', label: '环形 R=3 r=1', constraint: '(9 - x^2 - y^2) * (x^2 + y^2 - 1)', bounds: { xMin: -3.5, xMax: 3.5, yMin: -3.5, yMax: 3.5 } },
+  { id: 'sector', label: '扇区', constraint: '4 - x^2 - y^2', bounds: { xMin: 0, xMax: 2.5, yMin: 0, yMax: 2.5 } },
+  { id: 'ellipse', label: '椭圆 a=3 b=2', constraint: '1 - (x/3)^2 - (y/2)^2', bounds: { xMin: -3.5, xMax: 3.5, yMin: -2.5, yMax: 2.5 } },
+];
+
+function DomainConstraintInput() {
+  const {
+    domainConstraint,
+    setDomainConstraint, setBounds,
+  } = useStore();
+
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const applyPreset = (preset: typeof DOMAIN_PRESETS[number]) => {
+    setDomainConstraint(preset.constraint);
+    if (preset.bounds) {
+      setBounds(preset.bounds);
+    }
+  };
+
+  const isActive = (preset: typeof DOMAIN_PRESETS[number]): boolean => {
+    if (preset.id === 'none') return !domainConstraint;
+    return domainConstraint === preset.constraint;
+  };
+
+  return (
+    <div>
+      <label className="text-xs text-purple-300/70 mb-1.5 block">
+        积分区域 D（约束条件）
+      </label>
+      <input
+        ref={inputRef}
+        type="text"
+        value={domainConstraint ?? ''}
+        onChange={(e) => setDomainConstraint(e.target.value || undefined)}
+        placeholder="4 - x^2 - y^2（≥ 0 表示在区域内）"
+        className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-slate-200
+                   focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500/50
+                   font-mono placeholder:text-slate-600"
+      />
+      <div className="flex flex-wrap gap-1 mt-1.5">
+        {DOMAIN_PRESETS.map((preset) => (
+          <button
+            key={preset.id}
+            type="button"
+            onClick={() => applyPreset(preset)}
+            className={`rounded text-[10px] px-1.5 py-0.5 font-mono transition-colors border ${
+              isActive(preset)
+                ? 'bg-purple-600/30 text-purple-300 border-purple-500/40'
+                : 'bg-slate-800 text-slate-400 hover:bg-slate-700 border-slate-700'
+            }`}
+            title={preset.constraint ?? '无约束'}
+          >
+            {preset.label}
+          </button>
+        ))}
+      </div>
+      <p className="text-[10px] text-slate-500 mt-1">
+        约束条件 ≥ 0 表示在区域内，支持 x, y 和 mathjs 运算
+      </p>
+    </div>
+  );
+}
+
 export default function InputForm() {
   const {
     integralType, funcExpr, bounds, resolution,
@@ -164,6 +231,11 @@ export default function InputForm() {
           支持 +, -, *, /, ^, sin, cos, tan, ln/log, exp, sqrt, abs, pi, e 等
         </p>
       </div>
+
+      {/* Domain Constraint (only for double integrals) */}
+      {integralType === 'double' && (
+        <DomainConstraintInput />
+      )}
 
       {/* Bounds */}
       {coordinateSystem === 'polar' && integralType === 'double' ? (

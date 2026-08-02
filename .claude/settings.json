@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd /c/Users/周得粲/Desktop/AI们/integral-visualizer && npx tsc --noEmit"
+            "command": "cd /c/Users/周得粲/Desktop/AI们/自己做的项目/integral-visualizer && npx tsc --noEmit"
           }
         ]
       },
@@ -15,7 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd /c/Users/周得粲/Desktop/AI们/integral-visualizer && npx vitest run --changed"
+            "command": "cd /c/Users/周得粲/Desktop/AI们/自己做的项目/integral-visualizer && npx vitest run --changed"
           }
         ]
       }

@@ -9,6 +9,8 @@ import { colorForScheme } from '@/lib/colors';
 
 export default function IntegralSurface() {
   const { funcExpr, bounds, resolution, colorScheme, coordinateSystem, polarBounds, colorVersion } = useStore();
+  const domainConstraint = useStore((s) => s.domainConstraint);
+  const integralType = useStore((s) => s.integralType);
 
   const { surfaceGeo, edgeLines, wallsGeo, bottomGeo, domainBorder } =
     useMemo(() => {
@@ -285,27 +287,31 @@ export default function IntegralSurface() {
         />
       </mesh>
 
-      {/* Bottom projection */}
-      <mesh geometry={bottomGeo} position={[0, 0, 0]}>
-        <meshBasicMaterial
-          color="#c9b1db"
-          side={THREE.DoubleSide}
-          transparent
-          opacity={0.3}
-          depthWrite={false}
-        />
-      </mesh>
-
-      {/* Integration domain border */}
-      <lineSegments>
-        <bufferGeometry>
-          <bufferAttribute
-            attach="attributes-position"
-            args={[domainBorder, 3]}
+      {/* Bottom projection — hidden when domain constraint is active */}
+      {!(domainConstraint && integralType === 'double') && (
+        <mesh geometry={bottomGeo} position={[0, 0, 0]}>
+          <meshBasicMaterial
+            color="#c9b1db"
+            side={THREE.DoubleSide}
+            transparent
+            opacity={0.3}
+            depthWrite={false}
           />
-        </bufferGeometry>
-        <lineBasicMaterial color="#8b5cf6" linewidth={1} />
-      </lineSegments>
+        </mesh>
+      )}
+
+      {/* Integration domain border — hidden when domain constraint is active */}
+      {!(domainConstraint && integralType === 'double') && (
+        <lineSegments>
+          <bufferGeometry>
+            <bufferAttribute
+              attach="attributes-position"
+              args={[domainBorder, 3]}
+            />
+          </bufferGeometry>
+          <lineBasicMaterial color="#8b5cf6" linewidth={1} />
+        </lineSegments>
+      )}
     </group>
   );
 }

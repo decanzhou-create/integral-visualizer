@@ -256,6 +256,7 @@ export interface AppState extends IntegralParams, AnimationState {
   setColorScheme: (c: ColorScheme) => void;
   setType: (t: IntegralType) => void;
   setFuncExpr: (expr: string) => void;
+  setDomainConstraint: (expr: string | undefined) => void;
   setBounds: (bounds: Partial<Bounds2D>) => void;
   setZBounds: (z: Partial<ZBounds>) => void;
   setResolution: (r: number) => void;

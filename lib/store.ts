@@ -83,7 +83,7 @@ export const useStore = create<AppState>()(
       // ── Mode ──
       visualizationMode: 'integral' as VisualizationMode,
       coordinateSystem: 'cartesian' as CoordinateSystem,
-      colorScheme: 'default' as ColorScheme,
+      colorScheme: 'warm-paper' as ColorScheme,
       colorVersion: 0,
 
       // ── Integral ──
@@ -185,12 +185,12 @@ export const useStore = create<AppState>()(
       bookmarks: [],
       history: [],
       canvasColors: {
-        background: '#0f0f24',
-        grid: '#d4ccbe',
-        axisX: '#c4554d',
-        axisY: '#5a9e7e',
-        axisZ: '#5b8c9e',
-        surfaceColor: undefined,
+        background: '#fef4ee',
+        grid: '#b5c1a7',
+        axisX: '#c0a090',
+        axisY: '#8a9e7c',
+        axisZ: '#9a8a9c',
+        surfaceColor: '#8fa87a',
       } as CanvasColors,
 
       // ── Chat ──
@@ -229,6 +229,16 @@ export const useStore = create<AppState>()(
       setFuncExpr: (expr) => {
         set({ funcExpr: expr });
         // Debounce: only save history after user stops typing
+        if (historyDebounceTimer) clearTimeout(historyDebounceTimer);
+        historyDebounceTimer = setTimeout(() => {
+          const s = useStore.getState();
+          useStore.setState({
+            history: [captureSnapshot(s), ...s.history].slice(0, 20),
+          });
+        }, 800);
+      },
+      setDomainConstraint: (expr) => {
+        set({ domainConstraint: expr });
         if (historyDebounceTimer) clearTimeout(historyDebounceTimer);
         historyDebounceTimer = setTimeout(() => {
           const s = useStore.getState();
@@ -432,6 +442,33 @@ export const useStore = create<AppState>()(
     }),
     {
       name: 'integral-visualizer-storage',
+      version: 2,
+      migrate: (persisted: unknown, version: number) => {
+        // v1 → v2: 默认配色从 deep 改为 warm-paper，旧数据里 colorScheme === 'default'
+        // 且 canvas 颜色仍为深色底时，一并升级为暖纸，保证老用户看到新默认主题。
+        if (version < 2) {
+          const p = persisted as {
+            colorScheme?: ColorScheme;
+            canvasColors?: Partial<CanvasColors>;
+          };
+          if (p && p.colorScheme === 'default') {
+            return {
+              ...p,
+              colorScheme: 'warm-paper' as ColorScheme,
+              canvasColors: {
+                ...p.canvasColors,
+                background: '#fef4ee',
+                grid: '#b5c1a7',
+                axisX: '#c0a090',
+                axisY: '#8a9e7c',
+                axisZ: '#9a8a9c',
+                surfaceColor: '#8fa87a',
+              },
+            };
+          }
+        }
+        return persisted;
+      },
       partialize: (state) => ({
         bookmarks: state.bookmarks,
         history: state.history,

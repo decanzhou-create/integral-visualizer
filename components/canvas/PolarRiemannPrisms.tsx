@@ -6,6 +6,7 @@ import { useFrame, ThreeEvent } from '@react-three/fiber';
 import { useStore } from '@/lib/store';
 import { samplePolarSurface, getPolarZRange, getThetaRange } from '@/lib/polar-utils';
 import { colorForScheme } from '@/lib/colors';
+import { evalFunc } from '@/lib/evaluate';
 
 function createWedgeGeometry(
   r1: number, r2: number,
@@ -71,7 +72,7 @@ function createWedgeGeometry(
 export default function PolarRiemannPrisms() {
   const {
     funcExpr, polarBounds, animPlaying, animStep, animSubdivisions, animSpeed,
-    selectedPrism, colorScheme, colorVersion,
+    selectedPrism, colorScheme, colorVersion, domainConstraint,
     setAnimStep, setAnimPlaying, setSelectedPrism,
   } = useStore();
 
@@ -107,6 +108,14 @@ export default function PolarRiemannPrisms() {
         const fVal = zs[i]?.[j] ?? 0;
         if (!isFinite(fVal) || Math.abs(fVal) < 0.001) continue;
 
+        // Check domain constraint for non-rectangular regions
+        if (domainConstraint) {
+          const cx = rc * Math.cos(tc);
+          const cy = rc * Math.sin(tc);
+          const valid = evalFunc(domainConstraint, cx, cy);
+          if (valid < 0) continue;
+        }
+
         const t = (fVal - zRange.zMin) / zRng;
         const geo = createWedgeGeometry(r1, r2, t1, t2, fVal);
         allWedges.push({ i, j, rc, tc, h: fVal, geo, color: colorForScheme(colorScheme, t) });
@@ -114,7 +123,7 @@ export default function PolarRiemannPrisms() {
     }
 
     return { wedges: allWedges };
-  }, [funcExpr, polarBounds, renderN, colorScheme, colorVersion]);
+  }, [funcExpr, polarBounds, renderN, colorScheme, colorVersion, domainConstraint]);
 
   // Animation
   useFrame((_, delta) => {

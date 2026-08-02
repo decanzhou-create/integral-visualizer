@@ -6,6 +6,7 @@ import LeftPanel from '@/components/layout/LeftPanel';
 import CenterCanvas from '@/components/layout/CenterCanvas';
 import RightPanel from '@/components/layout/RightPanel';
 import { useStore } from '@/lib/store';
+import { ToastProvider } from '@/components/ui/Toast';
 
 const HamburgerMenu = dynamic(() => import('@/components/layout/HamburgerMenu'), { ssr: false });
 const MobileDrawer = dynamic(() => import('@/components/layout/MobileDrawer'), { ssr: false });
@@ -31,7 +32,7 @@ export default function Home() {
   const handleClose = () => setMobilePanel(null);
 
   return (
-    <>
+    <ToastProvider>
       <main className="h-full w-full">
         {/* Desktop layout */}
         <div className="hidden lg:flex h-full w-full">
@@ -105,6 +106,6 @@ export default function Home() {
         <MobileDrawer open={mobilePanel === 'left'} onClose={handleClose} />
         <BottomSheet open={mobilePanel === 'right'} onClose={handleClose} />
       </Suspense>
-    </>
+    </ToastProvider>
   );
 }

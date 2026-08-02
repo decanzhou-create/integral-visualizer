@@ -124,10 +124,14 @@ export async function POST(request: NextRequest) {
       ? buildSystemPrompt(context)
       : '你是一个数学和物理助教，请用中文回答。';
 
-    const anthropic = new Anthropic({ apiKey });
+    const anthropic = new Anthropic({
+      apiKey,
+      baseURL: process.env.ANTHROPIC_BASE_URL || undefined,
+    });
 
+    const model = process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-20250514';
     const stream = anthropic.messages.stream({
-      model: 'claude-sonnet-4-20250514',
+      model,
       max_tokens: 2000,
       system: systemPrompt,
       messages: messages.map((m) => ({
